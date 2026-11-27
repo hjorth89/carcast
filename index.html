@@ -1,14 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="da" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TesCast Clone – In-Car Entertainment Prototype</title>
+  <title>CarCast – Tesla Web OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
-    /* Skjuler scrollbars for et rent bil-dashboard look */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
@@ -18,8 +16,8 @@
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none font-sans">
 
   <!-- TOP NAVIGATION (Optimeret til Tesla touchskærm) -->
-  <header class="bg-slate-900/90 border-b border-slate-800 px-6 py-3 flex items-center justify-between gap-4 shrink-0">
-    <div class="flex items-center gap-3">
+  <header class="bg-slate-900/90 border-b border-slate-800 px-6 py-3 flex items-center justify-between gap-4 shrink-0 overflow-x-auto">
+    <div class="flex items-center gap-3 shrink-0">
       <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl tracking-tighter shadow-lg shadow-red-600/30">
         T
       </div>
@@ -32,27 +30,27 @@
     </div>
 
     <!-- Hovedfaner -->
-    <nav class="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
-      <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm bg-red-600 text-white transition">
+    <nav class="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0">
+      <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm bg-red-600 text-white transition">
         📺 Live TV & IPTV
       </button>
-      <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+      <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
         ▶️ YouTube
       </button>
-      <button onclick="switchTab('apps')" id="tab-apps" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+      <button onclick="switchTab('apps')" id="tab-apps" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
         🚀 Apps (Fuldskærm)
       </button>
-      <button onclick="switchTab('games')" id="tab-games" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+      <button onclick="switchTab('games')" id="tab-games" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
         🎲 Selskabsspil
       </button>
-      <button onclick="switchTab('pair')" id="tab-pair" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+      <button onclick="switchTab('pair')" id="tab-pair" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
         📱 Mobil-parring
       </button>
     </nav>
 
-    <!-- Sikkerhedsvælger: Passager vs. Fører -->
-    <div class="flex items-center gap-2">
-      <button onclick="openWorkerModal()" class="touch-btn px-3.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Konfigurer Cloudflare Worker Proxy">
+    <!-- Proxy-indstilling & Sikkerhedsvælger -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="openWorkerModal()" id="proxy-status-btn" class="touch-btn px-3.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Konfigurer Cloudflare Worker Proxy">
         <span>⚙️ Proxy</span>
       </button>
       <button onclick="toggleDriverMode()" id="driver-mode-btn" class="touch-btn px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-500/20 transition">
@@ -65,7 +63,7 @@
   <main class="flex-1 overflow-y-auto p-6 pb-24">
 
     <!-- FANE 1: LIVE TV & IPTV -->
-    <section id="view-tv" class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+    <section id="view-tv" class="tab-view grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
       <!-- Videoafspiller -->
       <div class="lg:col-span-2 flex flex-col gap-4">
         <div class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 aspect-video shadow-2xl">
@@ -85,10 +83,10 @@
         </div>
 
         <!-- Kanalinfo & EPG -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
-            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux Test Stream (1080p HLS)</h2>
+            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux 1080p Test Stream</h2>
             <p id="current-channel-epg" class="text-sm text-slate-400">Næste: Direkte udsendelse • 24/7 Testkanal</p>
           </div>
           <button onclick="openM3UModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-semibold border border-slate-700">
@@ -110,7 +108,7 @@
     </section>
 
     <!-- FANE 2: YOUTUBE -->
-    <section id="view-youtube" class="hidden max-w-5xl mx-auto space-y-6">
+    <section id="view-youtube" class="tab-view hidden max-w-5xl mx-auto space-y-6">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-3">
         <input id="yt-input" type="text" placeholder="Indsæt YouTube Video-ID eller URL (f.eks. jfKfPfyJRdk)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500" />
         <button onclick="loadYouTubeVideo()" class="touch-btn px-6 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm">
@@ -123,7 +121,7 @@
     </section>
 
     <!-- FANE 3: APPS & TESLA FULDSKÆRMS-LAUNCHER -->
-    <section id="view-apps" class="hidden max-w-5xl mx-auto space-y-6">
+    <section id="view-apps" class="tab-view hidden max-w-5xl mx-auto space-y-6">
       <div class="bg-gradient-to-r from-red-950/60 to-slate-900 border border-red-800/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 class="text-lg font-bold">Tesla Fuldskærmstilstand (Theater Redirect)</h2>
@@ -157,14 +155,14 @@
     </section>
 
     <!-- FANE 4: SELSKABSSPIL (MED STEMMEOPLÆSNING TIL KØRSEL) -->
-    <section id="view-games" class="hidden max-w-3xl mx-auto">
+    <section id="view-games" class="tab-view hidden max-w-3xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Vej-tilstand • Stemmeoplæsning</span>
             <h2 class="text-2xl font-bold mt-1">Bil-Quiz: Sandt eller Falsk?</h2>
           </div>
-          <button onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-sm font-semibold hover:bg-amber-500/30">
+          <button onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-sm font-semibold hover:bg-amber-500/30 shrink-0">
             🔊 Læs spørgsmål højt
           </button>
         </div>
@@ -189,20 +187,19 @@
     </section>
 
     <!-- FANE 5: QR-PARRING MED MOBIL -->
-    <section id="view-pair" class="hidden max-w-2xl mx-auto">
+    <section id="view-pair" class="tab-view hidden max-w-2xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
         <h2 class="text-2xl font-bold">Forbind din telefon til bilen</h2>
         <p class="text-sm text-slate-400 max-w-md mx-auto">
-          Scan QR-koden med din mobil for at administrere dit abonnement, tilføje egne M3U IPTV-lister og gemme indstillingerne på denne Tesla.
+          Scan QR-koden med din mobil for at sende dine egne M3U IPTV-lister og YouTube-videoer direkte op på bilens skærm.
         </p>
 
         <div class="bg-white p-4 rounded-2xl inline-block shadow-xl">
-          <!-- Genererer QR-kode via offentligt API baseret på bilens unikke kode -->
           <img id="qr-image" src="" alt="QR Kode til parring" class="w-48 h-48" />
         </div>
 
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-w-xs mx-auto">
-          <span class="text-xs text-slate-400 block">Enhedskode (gemt lokalt)</span>
+          <span class="text-xs text-slate-400 block">Enhedskode (gemt lokalt i bilen)</span>
           <span id="device-code-display" class="font-mono text-lg font-bold tracking-widest text-red-400">TESLA-0000</span>
         </div>
       </div>
@@ -211,9 +208,9 @@
   </main>
 
   <!-- VEDVARENDE NETRADIO-BJÆLKE I BUNDEN -->
-  <footer class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-6 py-3 flex items-center justify-between z-30">
+  <footer class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-6 py-3 flex items-center justify-between gap-4 z-30">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-lg">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-lg shrink-0">
         📻
       </div>
       <div>
@@ -228,7 +225,7 @@
         <option value="https://ice1.somafm.com/defcon-128-mp3">SomaFM: DEF CON Radio</option>
         <option value="https://ice1.somafm.com/lush-128-mp3">SomaFM: Lush</option>
       </select>
-      <button onclick="toggleRadio()" id="radio-play-btn" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold transition">
+      <button onclick="toggleRadio()" id="radio-play-btn" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold transition shrink-0">
         ▶️ Start Radio
       </button>
     </div>
@@ -313,10 +310,55 @@
   </div>
 
   <script>
-    // 0. WORKER KONFIGURATION & MOBIL-FJERNBETJENING DETEKTION
+    // 0. NAVIGATION & FØRERTILSTAND
+    let isDriverMode = false;
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById('view-' + tabName);
+      if (targetView) targetView.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-red-600', 'text-white');
+        btn.classList.add('text-slate-300', 'hover:bg-slate-800');
+      });
+      const activeBtn = document.getElementById('tab-' + tabName);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-red-600', 'text-white');
+        activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800');
+      }
+    }
+
+    function toggleDriverMode() {
+      isDriverMode = !isDriverMode;
+      const overlay = document.getElementById('driver-blur-overlay');
+      const btn = document.getElementById('driver-mode-btn');
+
+      if (isDriverMode) {
+        overlay.classList.remove('hidden');
+        btn.innerHTML = '<span>🛡️ Førertilstand (Sløret)</span>';
+        btn.className = 'touch-btn px-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-bold flex items-center gap-2 hover:bg-amber-500/20 transition';
+      } else {
+        overlay.classList.add('hidden');
+        btn.innerHTML = '<span>💺 Passager ser med</span>';
+        btn.className = 'touch-btn px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-500/20 transition';
+      }
+    }
+
+    // 1. WORKER KONFIGURATION & MOBIL-FJERNBETJENING
     let workerBaseUrl = (localStorage.getItem('carcast_worker_url') || '').replace(/\/$/, '');
     const urlParams = new URLSearchParams(window.location.search);
     const mobilePairParam = urlParams.get('pair');
+
+    function updateProxyButtonStatus() {
+      const btn = document.getElementById('proxy-status-btn');
+      if (workerBaseUrl) {
+        btn.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Proxy OK</span>';
+      } else {
+        btn.innerHTML = '<span>⚙️ Proxy</span>';
+      }
+    }
+    updateProxyButtonStatus();
 
     function openWorkerModal() {
       document.getElementById('worker-url-input').value = workerBaseUrl;
@@ -328,10 +370,10 @@
     function saveWorkerUrl() {
       workerBaseUrl = document.getElementById('worker-url-input').value.trim().replace(/\/$/, '');
       localStorage.setItem('carcast_worker_url', workerBaseUrl);
+      updateProxyButtonStatus();
       closeWorkerModal();
     }
 
-    // Hvis siden åbnes via QR-koden på mobilen (?pair=TESLA-XXXX)
     if (mobilePairParam) {
       document.getElementById('mobile-remote-view').classList.remove('hidden');
       document.getElementById('mobile-pair-code').textContent = mobilePairParam;
@@ -376,7 +418,7 @@
       }
     }
 
-    // 1. INITIALISERING AF ENHEDSKODE & QR-PARRING
+    // 2. ENHEDSKODE & QR-PARRING
     let deviceCode = localStorage.getItem('carcast_device_code');
     if (!deviceCode) {
       deviceCode = 'TESLA-' + Math.floor(1000 + Math.random() * 9000);
@@ -387,7 +429,6 @@
     const pairUrl = encodeURIComponent(`${currentBaseUrl}?pair=${deviceCode}`);
     document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${pairUrl}`;
 
-    // Poller Workeren hvert 3. sekund på bil-skærmen for nye links fra mobilen
     let lastSyncedTimestamp = 0;
     if (!mobilePairParam) {
       setInterval(async () => {
@@ -410,11 +451,8 @@
         } catch (_) {}
       }, 3000);
     }
-    document.getElementById('device-code-display').textContent = deviceCode;
-    const pairUrl = encodeURIComponent(`https://din-webapp.dk/pair?code=${deviceCode}`);
-    document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${pairUrl}`;
 
-    // 2. STANDARD KANALER & HLS AFPSILLER
+    // 3. STANDARD KANALER & HLS AFPSILLER
     let channels = [
       {
         name: "Mux 1080p Test Stream",
@@ -443,7 +481,6 @@
       document.getElementById('current-channel-title').textContent = channel.name;
       document.getElementById('current-channel-epg').textContent = channel.epg || "Live IPTV Stream";
 
-      // Route streamen gennem Cloudflare Proxy hvis konfigureret (løser CORS og HTTP->HTTPS)
       const streamUrl = (workerBaseUrl && !channel.url.startsWith(workerBaseUrl))
         ? `${workerBaseUrl}/proxy?url=${encodeURIComponent(channel.url)}`
         : channel.url;
@@ -480,15 +517,7 @@
       });
     }
 
-    // 3. M3U IPTV PARSER
-    function openM3UModal() { document.getElementById('m3u-modal').classList.remove('hidden'); }
-    function closeM3UModal() { document.getElementById('m3u-modal').classList.add('hidden'); }
-
-    function parseAndLoadM3U() {
-      const raw = document.getElementById('m3u-textarea').value.trim();
-      if (!raw) return;
-
-    // 3. M3U IPTV PARSER (UNDERSTØTTER BÅDE URL VIA PROXY OG RÅ TEKST)
+    // 4. M3U IPTV PARSER
     function openM3UModal() { document.getElementById('m3u-modal').classList.remove('hidden'); }
     function closeM3UModal() { document.getElementById('m3u-modal').classList.add('hidden'); }
 
