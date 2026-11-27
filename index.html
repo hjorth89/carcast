@@ -1,0 +1,635 @@
+
+<!DOCTYPE html>
+<html lang="da" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TesCast Clone – In-Car Entertainment Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    /* Skjuler scrollbars for et rent bil-dashboard look */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .touch-btn { min-height: 52px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none font-sans">
+
+  <!-- TOP NAVIGATION (Optimeret til Tesla touchskærm) -->
+  <header class="bg-slate-900/90 border-b border-slate-800 px-6 py-3 flex items-center justify-between gap-4 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl tracking-tighter shadow-lg shadow-red-600/30">
+        T
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight">CarCast <span class="text-xs font-normal text-slate-400">Tesla Web OS</span></h1>
+        <p class="text-xs text-emerald-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Forbundet til bil
+        </p>
+      </div>
+    </div>
+
+    <!-- Hovedfaner -->
+    <nav class="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+      <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm bg-red-600 text-white transition">
+        📺 Live TV & IPTV
+      </button>
+      <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+        ▶️ YouTube
+      </button>
+      <button onclick="switchTab('apps')" id="tab-apps" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+        🚀 Apps (Fuldskærm)
+      </button>
+      <button onclick="switchTab('games')" id="tab-games" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+        🎲 Selskabsspil
+      </button>
+      <button onclick="switchTab('pair')" id="tab-pair" class="tab-btn touch-btn px-5 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+        📱 Mobil-parring
+      </button>
+    </nav>
+
+    <!-- Sikkerhedsvælger: Passager vs. Fører -->
+    <div class="flex items-center gap-2">
+      <button onclick="openWorkerModal()" class="touch-btn px-3.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Konfigurer Cloudflare Worker Proxy">
+        <span>⚙️ Proxy</span>
+      </button>
+      <button onclick="toggleDriverMode()" id="driver-mode-btn" class="touch-btn px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-500/20 transition">
+        <span>💺 Passager ser med</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- HOVEDINDHOLD -->
+  <main class="flex-1 overflow-y-auto p-6 pb-24">
+
+    <!-- FANE 1: LIVE TV & IPTV -->
+    <section id="view-tv" class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+      <!-- Videoafspiller -->
+      <div class="lg:col-span-2 flex flex-col gap-4">
+        <div class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 aspect-video shadow-2xl">
+          <video id="hls-player" controls autoplay playsinline class="w-full h-full object-contain"></video>
+
+          <!-- Slørings-overlay hvis fører-tilstand er aktiveret -->
+          <div id="driver-blur-overlay" class="hidden absolute inset-0 backdrop-blur-2xl bg-slate-950/80 flex flex-col items-center justify-center text-center p-6 z-20">
+            <div class="text-4xl mb-3">🛡️</div>
+            <h3 class="text-xl font-bold text-white mb-1">Førertilstand aktiveret</h3>
+            <p class="text-sm text-slate-300 max-w-md mb-4">
+              Billedet er sløret under kørsel af hensyn til trafiksikkerheden. Lyden fortsætter i bilens højttalere.
+            </p>
+            <button onclick="toggleDriverMode()" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">
+              Skift til Passager-tilstand
+            </button>
+          </div>
+        </div>
+
+        <!-- Kanalinfo & EPG -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
+            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux Test Stream (1080p HLS)</h2>
+            <p id="current-channel-epg" class="text-sm text-slate-400">Næste: Direkte udsendelse • 24/7 Testkanal</p>
+          </div>
+          <button onclick="openM3UModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-semibold border border-slate-700">
+            + Tilføj M3U / IPTV-liste
+          </button>
+        </div>
+      </div>
+
+      <!-- Kanalliste -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[600px]">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-base">Kanaloversigt</h3>
+          <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">3 kanaler</span>
+        </div>
+        <div id="channel-list" class="space-y-2 overflow-y-auto pr-1 flex-1">
+          <!-- Udfyldes af JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- FANE 2: YOUTUBE -->
+    <section id="view-youtube" class="hidden max-w-5xl mx-auto space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-3">
+        <input id="yt-input" type="text" placeholder="Indsæt YouTube Video-ID eller URL (f.eks. jfKfPfyJRdk)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500" />
+        <button onclick="loadYouTubeVideo()" class="touch-btn px-6 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm">
+          Afspil video
+        </button>
+      </div>
+      <div class="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+        <iframe id="yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </section>
+
+    <!-- FANE 3: APPS & TESLA FULDSKÆRMS-LAUNCHER -->
+    <section id="view-apps" class="hidden max-w-5xl mx-auto space-y-6">
+      <div class="bg-gradient-to-r from-red-950/60 to-slate-900 border border-red-800/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold">Tesla Fuldskærmstilstand (Theater Redirect)</h2>
+          <p class="text-sm text-slate-300 mt-1">
+            Når bilen holder i <strong>Park (P)</strong>, åbner dette trick browseren i ægte fuldskærm uden adresselinje.
+          </p>
+        </div>
+        <button onclick="launchTeslaFullscreen(window.location.href)" class="touch-btn px-6 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shrink-0 shadow-lg">
+          Åbn denne app i fuldskærm
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <button onclick="launchTeslaFullscreen('https://www.netflix.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+          <span class="text-3xl font-black text-red-600">N</span>
+          <span class="font-semibold text-sm">Netflix</span>
+        </button>
+        <button onclick="launchTeslaFullscreen('https://www.disneyplus.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+          <span class="text-3xl font-black text-blue-400">D+</span>
+          <span class="font-semibold text-sm">Disney+</span>
+        </button>
+        <button onclick="launchTeslaFullscreen('https://open.spotify.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+          <span class="text-3xl font-black text-emerald-400">🎧</span>
+          <span class="font-semibold text-sm">Spotify Web</span>
+        </button>
+        <button onclick="launchTeslaFullscreen('https://www.dr.dk/drtv')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+          <span class="text-3xl font-black text-cyan-400">DR</span>
+          <span class="font-semibold text-sm">DRTV</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- FANE 4: SELSKABSSPIL (MED STEMMEOPLÆSNING TIL KØRSEL) -->
+    <section id="view-games" class="hidden max-w-3xl mx-auto">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Vej-tilstand • Stemmeoplæsning</span>
+            <h2 class="text-2xl font-bold mt-1">Bil-Quiz: Sandt eller Falsk?</h2>
+          </div>
+          <button onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-sm font-semibold hover:bg-amber-500/30">
+            🔊 Læs spørgsmål højt
+          </button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center">
+          <p id="quiz-question" class="text-xl font-semibold leading-relaxed">
+            Indlæser spørgsmål...
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <button onclick="answerQuiz(true)" class="touch-btn py-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-2xl font-bold text-lg">
+            ✅ Sandt
+          </button>
+          <button onclick="answerQuiz(false)" class="touch-btn py-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 rounded-2xl font-bold text-lg">
+            ❌ Falsk
+          </button>
+        </div>
+
+        <div id="quiz-feedback" class="text-center text-sm font-semibold text-slate-300 min-h-[24px]"></div>
+      </div>
+    </section>
+
+    <!-- FANE 5: QR-PARRING MED MOBIL -->
+    <section id="view-pair" class="hidden max-w-2xl mx-auto">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
+        <h2 class="text-2xl font-bold">Forbind din telefon til bilen</h2>
+        <p class="text-sm text-slate-400 max-w-md mx-auto">
+          Scan QR-koden med din mobil for at administrere dit abonnement, tilføje egne M3U IPTV-lister og gemme indstillingerne på denne Tesla.
+        </p>
+
+        <div class="bg-white p-4 rounded-2xl inline-block shadow-xl">
+          <!-- Genererer QR-kode via offentligt API baseret på bilens unikke kode -->
+          <img id="qr-image" src="" alt="QR Kode til parring" class="w-48 h-48" />
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-w-xs mx-auto">
+          <span class="text-xs text-slate-400 block">Enhedskode (gemt lokalt)</span>
+          <span id="device-code-display" class="font-mono text-lg font-bold tracking-widest text-red-400">TESLA-0000</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- VEDVARENDE NETRADIO-BJÆLKE I BUNDEN -->
+  <footer class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-6 py-3 flex items-center justify-between z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-lg">
+        📻
+      </div>
+      <div>
+        <div class="text-xs text-indigo-400 font-semibold">Baggrundsradio (spiller på tværs af faner)</div>
+        <div id="radio-station-name" class="text-sm font-bold">SomaFM – Groove Salad (Ambient)</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <select id="radio-select" onchange="changeRadioStation()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold">
+        <option value="https://ice1.somafm.com/groovesalad-128-mp3">SomaFM: Groove Salad</option>
+        <option value="https://ice1.somafm.com/defcon-128-mp3">SomaFM: DEF CON Radio</option>
+        <option value="https://ice1.somafm.com/lush-128-mp3">SomaFM: Lush</option>
+      </select>
+      <button onclick="toggleRadio()" id="radio-play-btn" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold transition">
+        ▶️ Start Radio
+      </button>
+    </div>
+    <audio id="radio-audio" preload="none"></audio>
+  </footer>
+
+  <!-- MODAL TIL M3U PLAYLIST IMPORT -->
+  <div id="m3u-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold">Importer M3U IPTV-liste</h3>
+      <p class="text-xs text-slate-400">
+        Indsæt et M3U-link (henter automatisk via din Cloudflare Proxy) eller indsæt rå M3U-tekst herunder.
+      </p>
+      <div class="space-y-1">
+        <label class="text-xs font-semibold text-slate-300">M3U Playlist URL (valgfri)</label>
+        <input id="m3u-url-input" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-mono" placeholder="https://eksempel.dk/min-liste.m3u" />
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs font-semibold text-slate-300">Eller indsæt rå M3U-tekst</label>
+        <textarea id="m3u-textarea" rows="5" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono" placeholder="#EXTM3U&#10;#EXTINF:-1,Min Kanal&#10;https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeM3UModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Annuller</button>
+        <button onclick="handleM3UImport()" class="px-5 py-2 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">Indlæs kanaler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TIL CLOUDFLARE WORKER URL -->
+  <div id="worker-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold">Cloudflare Worker Proxy & Sync</h3>
+      <p class="text-xs text-slate-400">
+        Indsæt URL'en til din gratis Cloudflare Worker. Den sørger for at omgå CORS/HTTP-blokeringer på IPTV-streams og synkroniserer din mobil med bilen.
+      </p>
+      <input id="worker-url-input" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-xs font-mono" placeholder="https://carcast-proxy.dit-navn.workers.dev" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeWorkerModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Luk</button>
+        <button onclick="saveWorkerUrl()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">Gem URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBIL-FJERNBETJENING (Viser sig automatisk når QR-koden scannes på telefonen) -->
+  <div id="mobile-remote-view" class="hidden fixed inset-0 bg-slate-950 text-slate-100 z-50 overflow-y-auto p-6">
+    <div class="max-w-md mx-auto space-y-6">
+      <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+        <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl">T</div>
+        <div>
+          <h1 class="font-bold text-lg">CarCast Mobil-fjernbetjening</h1>
+          <p class="text-xs text-emerald-400">Parret med bil: <span id="mobile-pair-code" class="font-mono font-bold"></span></p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Send M3U IPTV-link til Tesla</label>
+          <input id="mobile-m3u-url" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-sm" />
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Eller indsæt rå M3U-tekst</label>
+          <textarea id="mobile-m3u-text" rows="4" placeholder="#EXTM3U..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono"></textarea>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Send YouTube-video til Tesla</label>
+          <input id="mobile-yt-url" type="text" placeholder="Indsæt YouTube link eller video-ID..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-sm" />
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Cloudflare Worker URL</label>
+          <input id="mobile-worker-url" type="url" placeholder="https://carcast-proxy.dit-navn.workers.dev" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono" />
+        </div>
+
+        <button onclick="sendFromMobileToCar()" class="w-full py-3.5 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
+          🚀 Send direkte til bilens skærm
+        </button>
+        <p id="mobile-status-msg" class="text-center text-xs font-semibold text-emerald-400 min-h-[20px]"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 0. WORKER KONFIGURATION & MOBIL-FJERNBETJENING DETEKTION
+    let workerBaseUrl = (localStorage.getItem('carcast_worker_url') || '').replace(/\/$/, '');
+    const urlParams = new URLSearchParams(window.location.search);
+    const mobilePairParam = urlParams.get('pair');
+
+    function openWorkerModal() {
+      document.getElementById('worker-url-input').value = workerBaseUrl;
+      document.getElementById('worker-modal').classList.remove('hidden');
+    }
+    function closeWorkerModal() {
+      document.getElementById('worker-modal').classList.add('hidden');
+    }
+    function saveWorkerUrl() {
+      workerBaseUrl = document.getElementById('worker-url-input').value.trim().replace(/\/$/, '');
+      localStorage.setItem('carcast_worker_url', workerBaseUrl);
+      closeWorkerModal();
+    }
+
+    // Hvis siden åbnes via QR-koden på mobilen (?pair=TESLA-XXXX)
+    if (mobilePairParam) {
+      document.getElementById('mobile-remote-view').classList.remove('hidden');
+      document.getElementById('mobile-pair-code').textContent = mobilePairParam;
+      document.getElementById('mobile-worker-url').value = workerBaseUrl;
+    }
+
+    async function sendFromMobileToCar() {
+      const statusEl = document.getElementById('mobile-status-msg');
+      const wUrl = document.getElementById('mobile-worker-url').value.trim().replace(/\/$/, '');
+      if (!wUrl) {
+        statusEl.textContent = "⚠️ Indtast din Cloudflare Worker URL først.";
+        statusEl.className = "text-center text-xs font-semibold text-amber-400";
+        return;
+      }
+      localStorage.setItem('carcast_worker_url', wUrl);
+
+      const ytInput = document.getElementById('mobile-yt-url').value.trim();
+      let youtubeId = "";
+      if (ytInput) {
+        const match = ytInput.match(/(?:v=|\/)([0-9A-Za-z_-]{11}).*/);
+        youtubeId = match ? match[1] : ytInput;
+      }
+
+      statusEl.textContent = "Sender til bilen...";
+      try {
+        const res = await fetch(`${wUrl}/pair`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: mobilePairParam,
+            m3uUrl: document.getElementById('mobile-m3u-url').value.trim(),
+            m3uText: document.getElementById('mobile-m3u-text').value.trim(),
+            youtubeId
+          })
+        });
+        if (!res.ok) throw new Error("Fejl ved afsendelse");
+        statusEl.textContent = "✅ Sendt! Din Tesla opdaterer nu automatisk.";
+        statusEl.className = "text-center text-xs font-semibold text-emerald-400";
+      } catch (err) {
+        statusEl.textContent = "❌ Kunne ikke forbinde til Worker: " + err.message;
+        statusEl.className = "text-center text-xs font-semibold text-rose-400";
+      }
+    }
+
+    // 1. INITIALISERING AF ENHEDSKODE & QR-PARRING
+    let deviceCode = localStorage.getItem('carcast_device_code');
+    if (!deviceCode) {
+      deviceCode = 'TESLA-' + Math.floor(1000 + Math.random() * 9000);
+      localStorage.setItem('carcast_device_code', deviceCode);
+    }
+    document.getElementById('device-code-display').textContent = deviceCode;
+    const currentBaseUrl = `${window.location.origin}${window.location.pathname}`;
+    const pairUrl = encodeURIComponent(`${currentBaseUrl}?pair=${deviceCode}`);
+    document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${pairUrl}`;
+
+    // Poller Workeren hvert 3. sekund på bil-skærmen for nye links fra mobilen
+    let lastSyncedTimestamp = 0;
+    if (!mobilePairParam) {
+      setInterval(async () => {
+        if (!workerBaseUrl) return;
+        try {
+          const res = await fetch(`${workerBaseUrl}/pair?code=${deviceCode}`);
+          const json = await res.json();
+          if (json.paired && json.data && json.data.updatedAt > lastSyncedTimestamp) {
+            lastSyncedTimestamp = json.data.updatedAt;
+            if (json.data.m3uUrl) {
+              await fetchAndParseM3UUrl(json.data.m3uUrl);
+            } else if (json.data.m3uText) {
+              parseM3UString(json.data.m3uText);
+            }
+            if (json.data.youtubeId) {
+              switchTab('youtube');
+              document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${json.data.youtubeId}?autoplay=1&rel=0`;
+            }
+          }
+        } catch (_) {}
+      }, 3000);
+    }
+    document.getElementById('device-code-display').textContent = deviceCode;
+    const pairUrl = encodeURIComponent(`https://din-webapp.dk/pair?code=${deviceCode}`);
+    document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${pairUrl}`;
+
+    // 2. STANDARD KANALER & HLS AFPSILLER
+    let channels = [
+      {
+        name: "Mux 1080p Test Stream",
+        category: "Demo HD",
+        epg: "Næste: Teknisk test & høj bitrate",
+        url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+      },
+      {
+        name: "Big Buck Bunny (HLS)",
+        category: "Animation",
+        epg: "Næste: Blender Open Movie",
+        url: "https://test-streams.mux.dev/pts_shift/master.m3u8"
+      },
+      {
+        name: "Sintel 4K/HD Stream",
+        category: "Film",
+        epg: "Næste: Kortfilm med surround",
+        url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
+      }
+    ];
+
+    const videoEl = document.getElementById('hls-player');
+    let hlsInstance = null;
+
+    function playStream(channel) {
+      document.getElementById('current-channel-title').textContent = channel.name;
+      document.getElementById('current-channel-epg').textContent = channel.epg || "Live IPTV Stream";
+
+      // Route streamen gennem Cloudflare Proxy hvis konfigureret (løser CORS og HTTP->HTTPS)
+      const streamUrl = (workerBaseUrl && !channel.url.startsWith(workerBaseUrl))
+        ? `${workerBaseUrl}/proxy?url=${encodeURIComponent(channel.url)}`
+        : channel.url;
+
+      if (Hls.isSupported()) {
+        if (hlsInstance) hlsInstance.destroy();
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(streamUrl);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+      } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+        videoEl.src = streamUrl;
+        videoEl.play().catch(() => {});
+      }
+    }
+
+    function renderChannelList() {
+      const container = document.getElementById('channel-list');
+      document.getElementById('channel-count').textContent = `${channels.length} kanaler`;
+      container.innerHTML = '';
+
+      channels.forEach((ch) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center justify-between group";
+        btn.innerHTML = `
+          <div>
+            <div class="font-semibold text-sm group-hover:text-red-400 transition">${ch.name}</div>
+            <div class="text-xs text-slate-400">${ch.category}</div>
+          </div>
+          <span class="text-xs bg-red-600/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">LIVE</span>
+        `;
+        btn.onclick = () => playStream(ch);
+        container.appendChild(btn);
+      });
+    }
+
+    // 3. M3U IPTV PARSER
+    function openM3UModal() { document.getElementById('m3u-modal').classList.remove('hidden'); }
+    function closeM3UModal() { document.getElementById('m3u-modal').classList.add('hidden'); }
+
+    function parseAndLoadM3U() {
+      const raw = document.getElementById('m3u-textarea').value.trim();
+      if (!raw) return;
+
+    // 3. M3U IPTV PARSER (UNDERSTØTTER BÅDE URL VIA PROXY OG RÅ TEKST)
+    function openM3UModal() { document.getElementById('m3u-modal').classList.remove('hidden'); }
+    function closeM3UModal() { document.getElementById('m3u-modal').classList.add('hidden'); }
+
+    async function handleM3UImport() {
+      const m3uUrl = document.getElementById('m3u-url-input').value.trim();
+      const rawText = document.getElementById('m3u-textarea').value.trim();
+
+      if (m3uUrl) {
+        await fetchAndParseM3UUrl(m3uUrl);
+      } else if (rawText) {
+        parseM3UString(rawText);
+      }
+      closeM3UModal();
+    }
+
+    async function fetchAndParseM3UUrl(url) {
+      try {
+        const fetchTarget = workerBaseUrl
+          ? `${workerBaseUrl}/proxy?url=${encodeURIComponent(url)}`
+          : url;
+        const res = await fetch(fetchTarget);
+        const text = await res.text();
+        parseM3UString(text);
+      } catch (err) {
+        console.error("Kunne ikke hente M3U URL:", err);
+      }
+    }
+
+    function parseM3UString(raw) {
+      if (!raw) return;
+
+      const lines = raw.split('\n');
+      const parsed = [];
+      let currentName = "Ukendt Kanal";
+
+      for (let line of lines) {
+        line = line.trim();
+        if (line.startsWith('#EXTINF:')) {
+          const commaIndex = line.indexOf(',');
+          if (commaIndex !== -1) currentName = line.substring(commaIndex + 1).trim();
+        } else if (line.startsWith('http://') || line.startsWith('https://')) {
+          parsed.push({
+            name: currentName,
+            category: "Bruger M3U",
+            epg: "Brugerdefineret IPTV-stream",
+            url: line
+          });
+        }
+      }
+
+      if (parsed.length > 0) {
+        channels = [...parsed, ...channels];
+        renderChannelList();
+        playStream(parsed[0]);
+      }
+    }
+
+    // 5. TESLA FULDSKÆRMS-REDIRECT TRICK
+    function launchTeslaFullscreen(targetUrl) {
+      const redirectUrl = `https://www.youtube.com/redirect?q=${encodeURIComponent(targetUrl)}`;
+      window.open(redirectUrl, '_blank');
+    }
+
+    // 6. YOUTUBE EMBED
+    function loadYouTubeVideo() {
+      const input = document.getElementById('yt-input').value.trim();
+      if (!input) return;
+      let videoId = input;
+      const match = input.match(/(?:v=|\/)([0-9A-Za-z_-]{11}).*/);
+      if (match) videoId = match[1];
+      document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+    }
+
+    // 7. VEDVARENDE NETRADIO
+    const radioAudio = document.getElementById('radio-audio');
+    let isRadioPlaying = false;
+
+    function toggleRadio() {
+      const btn = document.getElementById('radio-play-btn');
+      const select = document.getElementById('radio-select');
+      if (!isRadioPlaying) {
+        radioAudio.src = select.value;
+        radioAudio.play();
+        isRadioPlaying = true;
+        btn.textContent = "⏸️ Pause Radio";
+        btn.classList.replace('bg-indigo-600', 'bg-rose-600');
+      } else {
+        radioAudio.pause();
+        isRadioPlaying = false;
+        btn.textContent = "▶️ Start Radio";
+        btn.classList.replace('bg-rose-600', 'bg-indigo-600');
+      }
+    }
+
+    function changeRadioStation() {
+      const select = document.getElementById('radio-select');
+      document.getElementById('radio-station-name').textContent = select.options[select.selectedIndex].text;
+      if (isRadioPlaying) {
+        radioAudio.src = select.value;
+        radioAudio.play();
+      }
+    }
+
+    // 8. SELSKABSSPIL MED STEMMEOPLÆSNING (WEB SPEECH API)
+    const quizQuestions = [
+      { q: "En Tesla Model S kan accelerere hurtigere end en frit faldende genstand (over 1G).", a: true },
+      { q: "Verdens længste biltunnel ligger i Danmark.", a: false },
+      { q: "Tesla blev grundlagt i år 2003 af Martin Eberhard og Marc Tarpenning.", a: true }
+    ];
+    let currentQuizIdx = 0;
+
+    function loadQuiz() {
+      document.getElementById('quiz-question').textContent = quizQuestions[currentQuizIdx].q;
+      document.getElementById('quiz-feedback').textContent = "";
+    }
+
+    function speakCurrentQuestion() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(quizQuestions[currentQuizIdx].q + " ... Er det sandt eller falsk?");
+        utterance.lang = 'da-DK';
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function answerQuiz(userAnswer) {
+      const correct = quizQuestions[currentQuizIdx].a === userAnswer;
+      const feedback = document.getElementById('quiz-feedback');
+      feedback.textContent = correct ? "🎉 Rigtigt svaret!" : "❌ Desværre, det var forkert!";
+      feedback.className = `text-center text-base font-bold ${correct ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      setTimeout(() => {
+        currentQuizIdx = (currentQuizIdx + 1) % quizQuestions.length;
+        loadQuiz();
+      }, 1800);
+    }
+
+    // Opstart
+    renderChannelList();
+    playStream(channels[0]);
+    loadQuiz();
+  </script>
+</body>
+</html>
