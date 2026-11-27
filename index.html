@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="da" class="dark">
 <head>
@@ -64,10 +65,24 @@
 
     <!-- FANE 1: LIVE TV & IPTV -->
     <section id="view-tv" class="tab-view grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
-      <!-- Videoafspiller -->
+      <!-- Videoafspiller (Canvas-motor til kørsel + valgfri standard <video> til Park) -->
       <div class="lg:col-span-2 flex flex-col gap-4">
-        <div class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 aspect-video shadow-2xl">
-          <video id="hls-player" controls autoplay playsinline class="w-full h-full object-contain"></video>
+        <div onclick="resumeAudioContext()" class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 aspect-video shadow-2xl cursor-pointer group">
+          <!-- Canvas-afspiller: tegner billeder direkte så Tesla ikke blokerer video under kørsel -->
+          <canvas id="canvas-player" class="w-full h-full object-contain block"></canvas>
+
+          <!-- Standard video-tag (kun aktivt hvis brugeren vælger 'Standard Video') -->
+          <video id="hls-player" controls playsinline class="hidden w-full h-full object-contain"></video>
+
+          <!-- Status / Lyd-aktivering overlay på Canvas -->
+          <div id="canvas-hud" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
+            <span id="render-engine-badge" class="px-3 py-1 rounded-lg bg-slate-950/80 border border-slate-700/80 text-[11px] font-bold text-emerald-400 backdrop-blur-md">
+              🎨 Canvas-tilstand (Kørsel OK)
+            </span>
+            <button id="unmute-canvas-btn" onclick="event.stopPropagation(); resumeAudioContext();" class="hidden pointer-events-auto px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg animate-bounce">
+              🔊 Tryk for lyd
+            </button>
+          </div>
 
           <!-- Slørings-overlay hvis fører-tilstand er aktiveret -->
           <div id="driver-blur-overlay" class="hidden absolute inset-0 backdrop-blur-2xl bg-slate-950/80 flex flex-col items-center justify-center text-center p-6 z-20">
@@ -76,22 +91,27 @@
             <p class="text-sm text-slate-300 max-w-md mb-4">
               Billedet er sløret under kørsel af hensyn til trafiksikkerheden. Lyden fortsætter i bilens højttalere.
             </p>
-            <button onclick="toggleDriverMode()" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">
+            <button onclick="event.stopPropagation(); toggleDriverMode();" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">
               Skift til Passager-tilstand
             </button>
           </div>
         </div>
 
-        <!-- Kanalinfo & EPG -->
+        <!-- Kanalinfo, Afspiller-vælger & EPG -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
+            <span id="stream-status-label" class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
             <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux 1080p Test Stream</h2>
             <p id="current-channel-epg" class="text-sm text-slate-400">Næste: Direkte udsendelse • 24/7 Testkanal</p>
           </div>
-          <button onclick="openM3UModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-semibold border border-slate-700">
-            + Tilføj M3U / IPTV-liste
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="toggleRenderEngine()" id="engine-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 text-amber-300" title="Skift mellem Canvas (virker under kørsel) og Standard video (kun i Park)">
+              🔄 Skift afspiller
+            </button>
+            <button onclick="openM3UModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-semibold border border-slate-700">
+              + Tilføj M3U / IPTV-liste
+            </button>
+          </div>
         </div>
       </div>
 
@@ -452,7 +472,7 @@
       }, 3000);
     }
 
-    // 3. STANDARD KANALER & HLS AFPSILLER
+    // 3. STANDARD KANALER & DUAL-ENGINE VIDEOAFSPILLER (CANVAS TIL KØRSEL + STANDARD <VIDEO>)
     let channels = [
       {
         name: "Mux 1080p Test Stream",
@@ -474,16 +494,531 @@
       }
     ];
 
+    let activeChannel = channels[0];
+    let useCanvasEngine = ('VideoDecoder' in window); // Standard: Canvas-motor (virker under kørsel!)
     const videoEl = document.getElementById('hls-player');
+    const canvasEl = document.getElementById('canvas-player');
+    const canvasCtx = canvasEl.getContext('2d', { alpha: false });
     let hlsInstance = null;
 
-    function playStream(channel) {
-      document.getElementById('current-channel-title').textContent = channel.name;
-      document.getElementById('current-channel-epg').textContent = channel.epg || "Live IPTV Stream";
+    // --- CANVAS / WEBCODECS HLS ENGINE (Omgår Teslas "Video begrænset til lyd" lås) ---
+    let canvasSessionId = 0;
+    let videoDecoder = null;
+    let configuredCodec = null;
+    let awaitingKeyFrame = true;
+    let frameQueue = [];
+    let activeAudioSources = [];
+    let audioCtx = null;
+    let basePts = null;
+    let baseClockTime = null;
+    let nextAudioScheduleTime = 0;
+    let renderLoopRunning = false;
 
-      const streamUrl = (workerBaseUrl && !channel.url.startsWith(workerBaseUrl))
-        ? `${workerBaseUrl}/proxy?url=${encodeURIComponent(channel.url)}`
-        : channel.url;
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      updateUnmuteButton();
+      return audioCtx;
+    }
+
+    function updateUnmuteButton() {
+      const btn = document.getElementById('unmute-canvas-btn');
+      if (useCanvasEngine && audioCtx && audioCtx.state === 'suspended') {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function resumeAudioContext() {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => {
+          updateUnmuteButton();
+        }).catch(() => {});
+      }
+    }
+
+    function getMasterClockNow() {
+      if (audioCtx && audioCtx.state === 'running') {
+        return audioCtx.currentTime;
+      }
+      return performance.now() / 1000;
+    }
+
+    function stopCanvasEngine() {
+      canvasSessionId++;
+      if (videoDecoder) {
+        try { videoDecoder.close(); } catch (_) {}
+        videoDecoder = null;
+      }
+      configuredCodec = null;
+      awaitingKeyFrame = true;
+      while (frameQueue.length > 0) {
+        const item = frameQueue.shift();
+        try { item.frame.close(); } catch (_) {}
+      }
+      while (activeAudioSources.length > 0) {
+        const src = activeAudioSources.pop();
+        try { src.stop(); } catch (_) {}
+      }
+      basePts = null;
+      baseClockTime = null;
+      nextAudioScheduleTime = 0;
+    }
+
+    function startRenderLoop() {
+      if (renderLoopRunning) return;
+      renderLoopRunning = true;
+
+      function tick() {
+        if (useCanvasEngine && frameQueue.length > 0) {
+          const now = getMasterClockNow();
+          while (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
+            const item = frameQueue.shift();
+            // Spring over forældede frames hvis køen halter bagefter
+            if (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
+              try { item.frame.close(); } catch (_) {}
+            } else {
+              if (canvasEl.width !== item.frame.displayWidth || canvasEl.height !== item.frame.displayHeight) {
+                canvasEl.width = item.frame.displayWidth;
+                canvasEl.height = item.frame.displayHeight;
+              }
+              canvasCtx.drawImage(item.frame, 0, 0);
+              try { item.frame.close(); } catch (_) {}
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function wrapWithProxy(targetUrl) {
+      if (workerBaseUrl && !targetUrl.startsWith(workerBaseUrl)) {
+        return `${workerBaseUrl}/proxy?url=${encodeURIComponent(targetUrl)}`;
+      }
+      return targetUrl;
+    }
+
+    function unwrapProxyUrl(maybeProxiedUrl) {
+      if (workerBaseUrl && maybeProxiedUrl.startsWith(`${workerBaseUrl}/proxy?url=`)) {
+        try {
+          const u = new URL(maybeProxiedUrl);
+          return u.searchParams.get('url') || maybeProxiedUrl;
+        } catch (_) {}
+      }
+      return maybeProxiedUrl;
+    }
+
+    // MPEG-2 Transport Stream (.ts) Demuxer -> H.264 Annex-B frames + AAC ADTS audio
+    function demuxMpegTs(tsBytes) {
+      let pmtPid = -1;
+      let videoPid = -1;
+      let audioPid = -1;
+
+      let currentVideoPes = [];
+      let currentAudioPes = [];
+      const videoFrames = [];
+      const audioChunks = [];
+
+      function flushPes(chunks, isVideo) {
+        if (chunks.length === 0) return;
+        let totalLen = 0;
+        for (const c of chunks) totalLen += c.length;
+        const pes = new Uint8Array(totalLen);
+        let off = 0;
+        for (const c of chunks) {
+          pes.set(c, off);
+          off += c.length;
+        }
+
+        if (pes.length < 9 || pes[0] !== 0x00 || pes[1] !== 0x00 || pes[2] !== 0x01) return;
+
+        const ptsDtsFlags = (pes[7] >> 6) & 0x03;
+        const pesHeaderDataLen = pes[8];
+        let pts = null;
+        if (ptsDtsFlags >= 2 && pes.length >= 14) {
+          const p0 = (pes[9] & 0x0E) * 536870912;
+          const p1 = (pes[10] & 0xFF) << 22;
+          const p2 = (pes[11] & 0xFE) << 14;
+          const p3 = (pes[12] & 0xFF) << 7;
+          const p4 = (pes[13] & 0xFE) >> 1;
+          pts = (p0 + p1 + p2 + p3 + p4) / 90000;
+        }
+
+        const esStart = 9 + pesHeaderDataLen;
+        if (esStart >= pes.length) return;
+        const esData = pes.subarray(esStart);
+
+        if (!isVideo) {
+          audioChunks.push(esData);
+        } else {
+          extractAnnexBFrames(esData, pts, videoFrames);
+        }
+      }
+
+      for (let offset = 0; offset + 188 <= tsBytes.length; offset += 188) {
+        if (tsBytes[offset] !== 0x47) {
+          // Find næste sync-byte
+          let found = false;
+          for (let s = offset + 1; s + 188 <= tsBytes.length; s++) {
+            if (tsBytes[s] === 0x47 && (s + 188 === tsBytes.length || tsBytes[s + 188] === 0x47)) {
+              offset = s - 188;
+              found = true;
+              break;
+            }
+          }
+          if (!found) break;
+          continue;
+        }
+
+        const pusi = (tsBytes[offset + 1] & 0x40) !== 0;
+        const pid = ((tsBytes[offset + 1] & 0x1F) << 8) | tsBytes[offset + 2];
+        const afc = (tsBytes[offset + 3] >> 4) & 0x03;
+
+        let pos = offset + 4;
+        if (afc === 0 || afc === 2) continue;
+        if (afc === 3) {
+          const adaptLen = tsBytes[pos];
+          pos += 1 + adaptLen;
+        }
+        if (pos >= offset + 188) continue;
+
+        const payload = tsBytes.subarray(pos, offset + 188);
+
+        if (pid === 0x0000) {
+          const ptr = pusi ? payload[0] : 0;
+          const sec = payload.subarray(pusi ? 1 + ptr : 0);
+          if (sec.length >= 8) {
+            const secLen = ((sec[1] & 0x0F) << 8) | sec[2];
+            const end = Math.min(sec.length, 3 + secLen - 4);
+            for (let i = 8; i + 4 <= end; i += 4) {
+              const progNum = (sec[i] << 8) | sec[i + 1];
+              const progPid = ((sec[i + 2] & 0x1F) << 8) | sec[i + 3];
+              if (progNum !== 0) {
+                pmtPid = progPid;
+                break;
+              }
+            }
+          }
+        } else if (pid === pmtPid) {
+          const ptr = pusi ? payload[0] : 0;
+          const sec = payload.subarray(pusi ? 1 + ptr : 0);
+          if (sec.length >= 12) {
+            const secLen = ((sec[1] & 0x0F) << 8) | sec[2];
+            const progInfoLen = ((sec[10] & 0x0F) << 8) | sec[11];
+            let sp = 12 + progInfoLen;
+            const end = Math.min(sec.length, 3 + secLen - 4);
+            while (sp + 5 <= end) {
+              const streamType = sec[sp];
+              const elemPid = ((sec[sp + 1] & 0x1F) << 8) | sec[sp + 2];
+              const esInfoLen = ((sec[sp + 3] & 0x0F) << 8) | sec[sp + 4];
+              if (streamType === 0x1B) videoPid = elemPid;
+              if (streamType === 0x0F) audioPid = elemPid;
+              sp += 5 + esInfoLen;
+            }
+          }
+        } else if (pid === videoPid) {
+          if (pusi) {
+            flushPes(currentVideoPes, true);
+            currentVideoPes = [];
+          }
+          currentVideoPes.push(payload);
+        } else if (pid === audioPid) {
+          if (pusi) {
+            flushPes(currentAudioPes, false);
+            currentAudioPes = [];
+          }
+          currentAudioPes.push(payload);
+        }
+      }
+
+      flushPes(currentVideoPes, true);
+      flushPes(currentAudioPes, false);
+
+      let audioLen = 0;
+      for (const a of audioChunks) audioLen += a.length;
+      const audioBufferBytes = new Uint8Array(audioLen);
+      let aOff = 0;
+      for (const a of audioChunks) {
+        audioBufferBytes.set(a, aOff);
+        aOff += a.length;
+      }
+
+      return { videoFrames, audioBufferBytes };
+    }
+
+    // Opdeler Annex-B H.264 ES i komplette billeder (Access Units)
+    function extractAnnexBFrames(esData, basePesPts, outFrames) {
+      const nals = [];
+      let i = 0;
+      let nalStart = -1;
+
+      while (i < esData.length - 3) {
+        if (esData[i] === 0x00 && esData[i + 1] === 0x00) {
+          if (esData[i + 2] === 0x01) {
+            if (nalStart !== -1) nals.push(esData.subarray(nalStart, i));
+            nalStart = i + 3;
+            i += 3;
+            continue;
+          } else if (i < esData.length - 4 && esData[i + 2] === 0x00 && esData[i + 3] === 0x01) {
+            if (nalStart !== -1) nals.push(esData.subarray(nalStart, i));
+            nalStart = i + 4;
+            i += 4;
+            continue;
+          }
+        }
+        i++;
+      }
+      if (nalStart !== -1 && nalStart < esData.length) {
+        nals.push(esData.subarray(nalStart));
+      }
+
+      let currentNals = [];
+      let hasVcl = false;
+      let isKey = false;
+      let codecString = null;
+      let frameIdxInPes = 0;
+
+      function commitFrame() {
+        if (!hasVcl || currentNals.length === 0) return;
+        let total = 0;
+        for (const n of currentNals) total += 4 + n.length;
+        const data = new Uint8Array(total);
+        let p = 0;
+        for (const n of currentNals) {
+          data[p] = 0; data[p + 1] = 0; data[p + 2] = 0; data[p + 3] = 1;
+          data.set(n, p + 4);
+          p += 4 + n.length;
+        }
+        const pts = (basePesPts !== null) ? (basePesPts + frameIdxInPes * (1 / 30)) : null;
+        outFrames.push({ data, isKey, pts, codecString });
+        frameIdxInPes++;
+        currentNals = [];
+        hasVcl = false;
+        isKey = false;
+        codecString = null;
+      }
+
+      for (const nal of nals) {
+        if (nal.length === 0) continue;
+        const nalType = nal[0] & 0x1F;
+
+        if (nalType === 7 && nal.length >= 4) {
+          const prof = nal[1].toString(16).padStart(2, '0');
+          const comp = nal[2].toString(16).padStart(2, '0');
+          const lvl = nal[3].toString(16).padStart(2, '0');
+          codecString = `avc1.${prof}${comp}${lvl}`;
+        }
+
+        const isVcl = (nalType === 1 || nalType === 5);
+        const isFirstSliceOfPic = isVcl && nal.length > 1 && ((nal[1] & 0x80) !== 0);
+        const isDelimiter = (nalType === 9 || nalType === 7);
+
+        if (hasVcl && (isDelimiter || isFirstSliceOfPic)) {
+          commitFrame();
+        }
+
+        currentNals.push(nal);
+        if (isVcl) hasVcl = true;
+        if (nalType === 5) isKey = true;
+      }
+      commitFrame();
+    }
+
+    async function playWithCanvasEngine(channel) {
+      stopCanvasEngine();
+      const session = canvasSessionId;
+      ensureAudioContext();
+      startRenderLoop();
+
+      document.getElementById('stream-status-label').textContent = "Forbinder Canvas-afspiller...";
+
+      videoDecoder = new VideoDecoder({
+        output: (frame) => {
+          if (session !== canvasSessionId) {
+            try { frame.close(); } catch (_) {}
+            return;
+          }
+          const ptsSec = frame.timestamp / 1_000_000;
+          if (basePts === null) {
+            basePts = ptsSec;
+            baseClockTime = getMasterClockNow() + 0.12;
+          }
+          const playTime = baseClockTime + (ptsSec - basePts);
+          frameQueue.push({ frame, playTime });
+        },
+        error: (err) => {
+          console.warn("WebCodecs VideoDecoder fejl:", err);
+        }
+      });
+
+      const downloadedSegments = new Set();
+
+      async function resolveMediaPlaylistUrl(url) {
+        const res = await fetch(wrapWithProxy(url));
+        const text = await res.text();
+        const rawBase = unwrapProxyUrl(res.url || url);
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+        // Hvis det er en Master Playlist (#EXT-X-STREAM-INF), vælg en passende variant
+        if (text.includes('#EXT-X-STREAM-INF')) {
+          const variants = [];
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith('#EXT-X-STREAM-INF')) {
+              const bwMatch = lines[i].match(/BANDWIDTH=(\d+)/);
+              const bw = bwMatch ? parseInt(bwMatch[1], 10) : 1000000;
+              const nextLine = lines[i + 1];
+              if (nextLine && !nextLine.startsWith('#')) {
+                variants.push({ bw, url: new URL(nextLine, rawBase).toString() });
+              }
+            }
+          }
+          variants.sort((a, b) => a.bw - b.bw);
+          // Vælg midterste/høje kvalitet (ikke tung 4K der overbelaster bilens CPU)
+          const chosen = variants.find(v => v.bw >= 1200000 && v.bw <= 4500000) || variants[variants.length - 1];
+          if (chosen) return resolveMediaPlaylistUrl(chosen.url);
+        }
+
+        return { mediaUrl: rawBase, playlistText: text };
+      }
+
+      async function processMediaPlaylist(mediaUrl, initialText = null) {
+        while (session === canvasSessionId) {
+          try {
+            let text = initialText;
+            initialText = null;
+            if (!text) {
+              const res = await fetch(wrapWithProxy(mediaUrl));
+              text = await res.text();
+            }
+
+            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            const isVod = text.includes('#EXT-X-ENDLIST');
+            let targetDuration = 4;
+            const segments = [];
+
+            for (const line of lines) {
+              if (line.startsWith('#EXT-X-TARGETDURATION:')) {
+                targetDuration = parseFloat(line.split(':')[1]) || 4;
+              } else if (!line.startsWith('#')) {
+                segments.push(new URL(line, mediaUrl).toString());
+              }
+            }
+
+            // Ved live-streams starter vi ved de sidste 2 segmenter for lav forsinkelse
+            const startIdx = (!isVod && downloadedSegments.size === 0 && segments.length > 2)
+              ? segments.length - 2
+              : 0;
+
+            for (let i = startIdx; i < segments.length; i++) {
+              if (session !== canvasSessionId) return;
+              const segUrl = segments[i];
+              if (downloadedSegments.has(segUrl)) continue;
+              downloadedSegments.add(segUrl);
+              if (downloadedSegments.size > 100) {
+                const firstKey = downloadedSegments.values().next().value;
+                downloadedSegments.delete(firstKey);
+              }
+
+              // Hold bufferen slank (maks 6 sekunders video i kø)
+              while (session === canvasSessionId && frameQueue.length > 180) {
+                await new Promise(r => setTimeout(r, 200));
+              }
+
+              const segRes = await fetch(wrapWithProxy(segUrl));
+              if (!segRes.ok) continue;
+              const buf = new Uint8Array(await segRes.arrayBuffer());
+              const { videoFrames, audioBufferBytes } = demuxMpegTs(buf);
+
+              // Dekodér og planlæg lyd først, så video-urets starttidspunkt matcher 100%
+              if (audioBufferBytes.length > 0 && audioCtx) {
+                try {
+                  const abCopy = audioBufferBytes.slice().buffer;
+                  const decodedAudio = await audioCtx.decodeAudioData(abCopy);
+                  if (session !== canvasSessionId) return;
+
+                  if (basePts === null && videoFrames.length > 0 && videoFrames[0].pts !== null) {
+                    basePts = videoFrames[0].pts;
+                    baseClockTime = getMasterClockNow() + 0.12;
+                  }
+                  if (nextAudioScheduleTime < getMasterClockNow()) {
+                    nextAudioScheduleTime = baseClockTime || (getMasterClockNow() + 0.12);
+                  }
+
+                  const src = audioCtx.createBufferSource();
+                  src.buffer = decodedAudio;
+                  src.connect(audioCtx.destination);
+                  src.start(nextAudioScheduleTime);
+                  activeAudioSources.push(src);
+                  src.onended = () => {
+                    const idx = activeAudioSources.indexOf(src);
+                    if (idx !== -1) activeAudioSources.splice(idx, 1);
+                  };
+                  nextAudioScheduleTime += decodedAudio.duration;
+                  updateUnmuteButton();
+                } catch (_) {}
+              }
+
+              // Dekodér videoframes med WebCodecs
+              for (const vf of videoFrames) {
+                if (session !== canvasSessionId) return;
+                if (vf.codecString && !configuredCodec) {
+                  configuredCodec = vf.codecString;
+                  videoDecoder.configure({
+                    codec: configuredCodec,
+                    optimizeForLatency: true
+                  });
+                }
+                if (!configuredCodec) {
+                  configuredCodec = 'avc1.640028';
+                  videoDecoder.configure({
+                    codec: configuredCodec,
+                    optimizeForLatency: true
+                  });
+                }
+                if (awaitingKeyFrame) {
+                  if (!vf.isKey) continue;
+                  awaitingKeyFrame = false;
+                }
+
+                const tsMicro = Math.round((vf.pts || 0) * 1_000_000);
+                try {
+                  videoDecoder.decode(new EncodedVideoChunk({
+                    type: vf.isKey ? 'key' : 'delta',
+                    timestamp: tsMicro,
+                    data: vf.data
+                  }));
+                } catch (_) {}
+              }
+
+              document.getElementById('stream-status-label').textContent = "Lige nu • Live Canvas Stream (Kørsel OK)";
+            }
+
+            if (isVod) break;
+            await new Promise(r => setTimeout(r, Math.max(1500, targetDuration * 500)));
+          } catch (err) {
+            console.error("Canvas HLS loop fejl:", err);
+            await new Promise(r => setTimeout(r, 3000));
+          }
+        }
+      }
+
+      try {
+        const { mediaUrl, playlistText } = await resolveMediaPlaylistUrl(channel.url);
+        if (session === canvasSessionId) {
+          processMediaPlaylist(mediaUrl, playlistText);
+        }
+      } catch (err) {
+        document.getElementById('stream-status-label').textContent = "⚠️ Fejl ved indlæsning – prøv 'Skift afspiller'";
+      }
+    }
+
+    function playWithStandardHls(channel) {
+      stopCanvasEngine();
+      const streamUrl = wrapWithProxy(channel.url);
 
       if (Hls.isSupported()) {
         if (hlsInstance) hlsInstance.destroy();
@@ -495,6 +1030,37 @@
         videoEl.src = streamUrl;
         videoEl.play().catch(() => {});
       }
+    }
+
+    function playStream(channel) {
+      activeChannel = channel;
+      document.getElementById('current-channel-title').textContent = channel.name;
+      document.getElementById('current-channel-epg').textContent = channel.epg || "Live IPTV Stream";
+
+      if (useCanvasEngine) {
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.classList.add('hidden');
+        canvasEl.classList.remove('hidden');
+        document.getElementById('canvas-hud').classList.remove('hidden');
+        playWithCanvasEngine(channel);
+      } else {
+        stopCanvasEngine();
+        canvasEl.classList.add('hidden');
+        document.getElementById('canvas-hud').classList.add('hidden');
+        videoEl.classList.remove('hidden');
+        playWithStandardHls(channel);
+      }
+    }
+
+    function toggleRenderEngine() {
+      if (!('VideoDecoder' in window)) {
+        alert("Din browser understøtter ikke WebCodecs Canvas-afspilning.");
+        return;
+      }
+      useCanvasEngine = !useCanvasEngine;
+      playStream(activeChannel);
     }
 
     function renderChannelList() {
@@ -512,7 +1078,10 @@
           </div>
           <span class="text-xs bg-red-600/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">LIVE</span>
         `;
-        btn.onclick = () => playStream(ch);
+        btn.onclick = () => {
+          resumeAudioContext();
+          playStream(ch);
+        };
         container.appendChild(btn);
       });
     }
@@ -535,10 +1104,7 @@
 
     async function fetchAndParseM3UUrl(url) {
       try {
-        const fetchTarget = workerBaseUrl
-          ? `${workerBaseUrl}/proxy?url=${encodeURIComponent(url)}`
-          : url;
-        const res = await fetch(fetchTarget);
+        const res = await fetch(wrapWithProxy(url));
         const text = await res.text();
         parseM3UString(text);
       } catch (err) {
