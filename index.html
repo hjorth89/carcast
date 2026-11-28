@@ -171,7 +171,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <div class="lg:col-span-2 space-y-3">
           <div onclick="resumeAudioContext()" class="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl cursor-pointer">
-            <iframe id="yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            <iframe id="yt-iframe" class="w-full h-full" src="about:blank" data-default-src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
             <canvas id="yt-canvas-player" class="hidden w-full h-full object-contain block"></canvas>
 
             <div id="yt-canvas-hud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
@@ -630,8 +630,80 @@
 
   <script>
     let isDriverMode = false;
+    let activeTabName = 'tv';
+    let pausedTvForTabSwitch = false;
+    let pausedYtForTabSwitch = false;
+
+    function deactivateInactiveTabs(nextTab) {
+      // Stop kun de medie-faner der ikke er den aktive fane eller rejseguiden
+      if (nextTab !== 'tv') {
+        if (hlsInstance || useCanvasEngine) {
+          pausedTvForTabSwitch = true;
+        }
+        stopCanvasEngine();
+        if (hlsInstance) {
+          hlsInstance.destroy();
+          hlsInstance = null;
+        }
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+      }
+
+      if (nextTab !== 'youtube') {
+        const ytIframe = document.getElementById('yt-iframe');
+        if (ytIframe && ytIframe.src && ytIframe.src !== 'about:blank') {
+          pausedYtForTabSwitch = true;
+          ytIframe.src = 'about:blank';
+        }
+        if (nextTab !== 'tv') {
+          stopCanvasEngine();
+        }
+      }
+
+      if (nextTab !== 'games' && nextTab !== 'roadtrip') {
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+        }
+      }
+    }
+
+    function activateTabMedia(tabName) {
+      if (tabName === 'tv') {
+        if (pausedTvForTabSwitch && activeChannel) {
+          pausedTvForTabSwitch = false;
+          playStream(activeChannel);
+        }
+      } else if (tabName === 'youtube') {
+        if (pausedYtForTabSwitch) {
+          pausedYtForTabSwitch = false;
+          if (useYtCanvasMode && ytStreamServerUrl) {
+            playYouTubeById(
+              currentYtVideoId,
+              document.getElementById('yt-now-playing-title').textContent,
+              document.getElementById('yt-now-playing-channel').textContent
+            );
+          } else {
+            const ytIframe = document.getElementById('yt-iframe');
+            ytIframe.classList.remove('hidden');
+            document.getElementById('yt-canvas-player').classList.add('hidden');
+            document.getElementById('yt-canvas-hud').classList.add('hidden');
+            ytIframe.src = `https://www.youtube.com/embed/${currentYtVideoId}?autoplay=0&rel=0`;
+          }
+        } else {
+          const ytIframe = document.getElementById('yt-iframe');
+          if (ytIframe && (!ytIframe.src || ytIframe.src === 'about:blank') && !useYtCanvasMode) {
+            ytIframe.src = ytIframe.dataset.defaultSrc || `https://www.youtube.com/embed/${currentYtVideoId}?autoplay=0&rel=0`;
+          }
+        }
+      }
+    }
 
     function switchTab(tabName) {
+      activeTabName = tabName;
+      deactivateInactiveTabs(tabName);
+
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       const targetView = document.getElementById('view-' + tabName);
       if (targetView) targetView.classList.remove('hidden');
@@ -645,6 +717,8 @@
         activeBtn.classList.add('bg-red-600', 'text-white');
         activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800');
       }
+
+      activateTabMedia(tabName);
     }
 
     function toggleDriverMode() {
@@ -1936,6 +2010,11 @@
       document.getElementById('current-channel-title').textContent = channel.name;
       document.getElementById('current-channel-epg').textContent = channel.epg || "Live IPTV Stream";
 
+      if (activeTabName !== 'tv') {
+        pausedTvForTabSwitch = true;
+        return;
+      }
+
       if (useCanvasEngine) {
         if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
         videoEl.pause();
@@ -2296,7 +2375,6 @@
       }
       if ('speechSynthesis' in window) {
         try {
-          window.speechSynthesis.resume();
           window.speechSynthesis.cancel();
         } catch (_) {}
       }
@@ -2305,7 +2383,10 @@
 
     function speakStoryText(text, titleLabel = 'Fortælling') {
       if (!text) return;
-      stopRoadtripSpeech();
+      if (speechFallbackTimer) {
+        clearTimeout(speechFallbackTimer);
+        speechFallbackTimer = null;
+      }
 
       if (!('speechSynthesis' in window)) {
         setStorySpeechStatus(`📖 Viser "${titleLabel}" (browseren understøtter ikke stemmeoplæsning på denne enhed).`, true);
@@ -2313,7 +2394,10 @@
       }
 
       try {
-        window.speechSynthesis.resume();
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
         const utter = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
         const daVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('da'));
@@ -2343,7 +2427,6 @@
 
         window.speechSynthesis.speak(utter);
 
-        // Nogle browsere/enheder (f.eks. visse indbyggede bilbrowsere) rapporterer ingen stemmer og starter aldrig onstart
         speechFallbackTimer = setTimeout(() => {
           const availableVoices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
           if (!started && availableVoices.length === 0) {
@@ -2424,6 +2507,7 @@
       if (autoNarrateEnabled) {
         btn.textContent = 'Auto: TIL';
         btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 transition';
+        speakCurrentStory();
       } else {
         btn.textContent = 'Auto: FRA';
         btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 transition';
