@@ -12,7 +12,7 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .touch-btn { min-height: 50px; }
+    .touch-btn { min-height: 46px; }
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -23,53 +23,56 @@
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none font-sans">
 
-  <!-- TOP NAVIGATION (Optimeret til Tesla touchskærm) -->
-  <header class="bg-slate-900/90 border-b border-slate-800 px-5 py-3 flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
-    <div class="flex items-center gap-3 shrink-0">
-      <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl tracking-tighter shadow-lg shadow-red-600/30">
+  <!-- TOP NAVIGATION (Optimeret til Tesla touchskærm og mobil) -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <div class="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center font-black text-lg tracking-tighter shadow-lg shadow-red-600/30">
         T
       </div>
-      <div>
-        <h1 class="font-bold text-lg leading-tight">CarCast <span class="text-xs font-normal text-slate-400">Tesla Web OS</span></h1>
-        <p class="text-xs text-emerald-400 flex items-center gap-1.5">
+      <div class="hidden sm:block">
+        <h1 class="font-bold text-base leading-tight">CarCast <span class="text-xs font-normal text-slate-400">Tesla Web OS</span></h1>
+        <p class="text-[11px] text-emerald-400 flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Forbundet til bil
         </p>
       </div>
     </div>
 
     <!-- Hovedfaner -->
-    <nav class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0">
-      <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm bg-red-600 text-white transition">
-        📺 Live TV & IPTV
+    <nav class="flex items-center gap-1 bg-slate-950 p-1 rounded-2xl border border-slate-800 shrink-0">
+      <button type="button" onclick="switchTab('tv')" id="tab-tv" class="tab-btn touch-btn px-3 sm:px-3.5 rounded-xl font-semibold text-xs sm:text-sm bg-red-600 text-white transition whitespace-nowrap">
+        📺 TV
       </button>
-      <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition flex items-center gap-2">
+      <button type="button" onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-3 sm:px-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition flex items-center gap-1.5 whitespace-nowrap">
         <span>▶️ YouTube</span>
         <span id="yt-nav-badge" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
       </button>
-      <button onclick="switchTab('apps')" id="tab-apps" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+      <button type="button" onclick="switchTab('apps')" id="tab-apps" class="tab-btn touch-btn px-3 sm:px-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
         🚀 Apps
       </button>
-      <button onclick="switchTab('games')" id="tab-games" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
+      <button type="button" onclick="switchTab('games')" id="tab-games" class="tab-btn touch-btn px-3 sm:px-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
         🎲 Spil
       </button>
-      <button onclick="switchTab('pair')" id="tab-pair" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
-        📱 Mobil-parring
+      <button type="button" onclick="switchTab('roadtrip')" id="tab-roadtrip" class="tab-btn touch-btn px-3 sm:px-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
+        🗺️ Rejseguide
+      </button>
+      <button type="button" onclick="switchTab('pair')" id="tab-pair" class="tab-btn touch-btn px-3 sm:px-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
+        📱 Parring
       </button>
     </nav>
 
     <!-- Proxy-indstilling & Sikkerhedsvælger -->
-    <div class="flex items-center gap-2 shrink-0">
-      <button onclick="openWorkerModal()" id="proxy-status-btn" class="touch-btn px-3.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Konfigurer Proxy">
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="openWorkerModal()" id="proxy-status-btn" class="touch-btn px-3 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap" title="Konfigurer Proxy">
         <span>⚙️ Proxy</span>
       </button>
-      <button onclick="toggleDriverMode()" id="driver-mode-btn" class="touch-btn px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-500/20 transition">
-        <span>💺 Passager ser med</span>
+      <button type="button" onclick="toggleDriverMode()" id="driver-mode-btn" class="touch-btn px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-500/20 transition whitespace-nowrap">
+        <span>💺 Passager</span>
       </button>
     </div>
   </header>
 
   <!-- HOVEDINDHOLD -->
-  <main class="flex-1 overflow-y-auto p-5 pb-24">
+  <main class="flex-1 overflow-y-auto p-4 sm:p-5 pb-24">
 
     <!-- FANE 1: LIVE TV & IPTV -->
     <section id="view-tv" class="tab-view grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
@@ -318,6 +321,119 @@
       </div>
     </section>
 
+    <!-- FANE 4B: KØRERUTE-FORTÆLLING & PASSAGERENS STOP-IDÉER -->
+    <section id="view-roadtrip" class="tab-view hidden max-w-6xl mx-auto space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+        <!-- KØRERUTE-FORTÆLLING ("Steder vi kører forbi") -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">GPS Lydguide • Dansk Stemme</span>
+              <h2 class="text-xl font-bold mt-1">🎙️ Steder vi kører forbi</h2>
+              <p id="roadtrip-gps-status" class="text-xs text-slate-400 mt-1">
+                GPS ikke aktiveret – tryk "Start GPS-guide" eller test med en rute-simuleret lokation.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleGpsStoryGuide()" id="gps-guide-btn" class="touch-btn px-4 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-xs font-bold text-white transition">
+                📍 Start GPS-guide
+              </button>
+              <button onclick="stopRoadtripSpeech()" class="touch-btn px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-semibold text-slate-200" title="Stop oplæsning">
+                ⏹️
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Automatisk oplæsning ved passage</div>
+              <div class="text-[11px] text-slate-400">Fortæller automatisk når bilen nærmer sig et sted</div>
+            </div>
+            <button onclick="toggleAutoNarrate()" id="auto-narrate-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 transition">
+              Auto: TIL
+            </button>
+          </div>
+
+          <!-- Aktiv fortælling -->
+          <div id="active-story-card" class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="story-category-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300">
+                Bro & Vand
+              </span>
+              <span id="story-distance-label" class="text-xs font-mono text-slate-400">Klar til rute</span>
+            </div>
+            <h3 id="story-place-title" class="text-lg font-bold text-white">Storebæltsforbindelsen</h3>
+            <p id="story-place-text" class="text-sm text-slate-300 leading-relaxed">
+              Med sine 18 kilometer forbinder Storebæltsforbindelsen Sjælland og Fyn og rummer både en af verdens længste hængebroer for vejtrafik og en undersøisk jernbanetunnel.
+            </p>
+            <div id="story-speech-status" class="hidden text-xs font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2"></div>
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="speakCurrentStory()" class="touch-btn px-4 bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 rounded-xl text-xs font-bold">
+                🔊 Læs fortælling højt
+              </button>
+              <button type="button" onclick="cycleSimulatedStop()" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold">
+                ⏭️ Test næste sted på ruten
+              </button>
+            </div>
+          </div>
+
+          <!-- Steder langs ruten -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Udvalgte steder & historier</div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="filterRoadtripStories('all')" id="story-filter-all" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white transition">
+                  Alle
+                </button>
+                <button onclick="filterRoadtripStories('spooky')" id="story-filter-spooky" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+                  👻 Uhygge & Forladt
+                </button>
+              </div>
+            </div>
+            <div id="roadtrip-stories-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- PASSAGERENS "KORT- & STOP-IDÉER" -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Passager-assistent • Ét tryk til kort</span>
+            <h2 class="text-xl font-bold mt-1">🛑 Kort- & Stop-idéer langs ruten</h2>
+            <p class="text-xs text-slate-400 mt-1">
+              Passageren kan hurtigt finde ladestationer, udsigtspunkter, legepladser eller kaffestop og sende valget direkte til kort/navigation.
+            </p>
+          </div>
+
+          <!-- Kategori-filtre -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="filterStopIdeas('all')" id="stop-filter-all" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition">
+              Alle stop
+            </button>
+            <button onclick="filterStopIdeas('charger')" id="stop-filter-charger" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+              ⚡ Ladestationer
+            </button>
+            <button onclick="filterStopIdeas('view')" id="stop-filter-view" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+              🌄 Udsigtspunkter
+            </button>
+            <button onclick="filterStopIdeas('playground')" id="stop-filter-playground" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+              🛝 Legepladser
+            </button>
+            <button onclick="filterStopIdeas('coffee')" id="stop-filter-coffee" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+              ☕ Kaffestop
+            </button>
+          </div>
+
+          <!-- Feedback ved afsendelse til kort -->
+          <div id="stop-nav-feedback" class="hidden bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+          <!-- Liste over stop-idéer -->
+          <div id="stop-ideas-list" class="space-y-3 max-h-[430px] overflow-y-auto pr-1"></div>
+        </div>
+
+      </div>
+    </section>
+
     <!-- FANE 5: QR-PARRING -->
     <section id="view-pair" class="tab-view hidden max-w-2xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
@@ -540,13 +656,13 @@
       if (isDriverMode) {
         tvOverlay.classList.remove('hidden');
         ytOverlay.classList.remove('hidden');
-        btn.innerHTML = '<span>🛡️ Førertilstand (Sløret)</span>';
-        btn.className = 'touch-btn px-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-bold flex items-center gap-2 hover:bg-amber-500/20 transition';
+        btn.innerHTML = '<span>🛡️ Fører</span>';
+        btn.className = 'touch-btn px-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-bold flex items-center gap-1.5 hover:bg-amber-500/20 transition whitespace-nowrap';
       } else {
         tvOverlay.classList.add('hidden');
         ytOverlay.classList.add('hidden');
-        btn.innerHTML = '<span>💺 Passager ser med</span>';
-        btn.className = 'touch-btn px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-500/20 transition';
+        btn.innerHTML = '<span>💺 Passager</span>';
+        btn.className = 'touch-btn px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-500/20 transition whitespace-nowrap';
       }
     }
 
@@ -1992,16 +2108,445 @@
       }, 1800);
     }
 
+    // =========================================================================
+    // KØRERUTE-FORTÆLLING ("Steder vi kører forbi") & STOP-IDÉER
+    // =========================================================================
+    const roadtripStories = [
+      {
+        id: 'storebaelt',
+        title: 'Storebæltsforbindelsen',
+        category: 'Bro & Vand',
+        isSpooky: false,
+        lat: 55.335,
+        lon: 10.995,
+        simDistance: '4,2 km fremme',
+        story: 'Med sine 18 kilometer forbinder Storebæltsforbindelsen Sjælland og Fyn og rummer både en af verdens længste hængebroer for vejtrafik og en undersøisk jernbanetunnel.'
+      },
+      {
+        id: 'lillebaelt',
+        title: 'Den Gamle & Nye Lillebæltsbro',
+        category: 'Historie & Udsigt',
+        isSpooky: false,
+        lat: 55.518,
+        lon: 9.722,
+        simDistance: '11,8 km fremme',
+        story: 'Ved Lillebælt mødes to markante broer: den klassiske jernbane- og vejbro fra 1935 og motorvejsbroen fra 1970, hvor man kan gå helt op på broens top og se ud over vandet.'
+      },
+      {
+        id: 'moens-klint',
+        title: 'Møns Klint & Geocenter',
+        category: 'Natur & Geologi',
+        isSpooky: false,
+        lat: 54.964,
+        lon: 12.546,
+        simDistance: '18,5 km fremme',
+        story: 'De op til 128 meter høje hvide kridtklinter blev presset op af gletsjere under istiden og gemmer på fossiler, der er omkring 70 millioner år gamle.'
+      },
+      {
+        id: 'kronborg',
+        title: 'Kronborg Slot ved Øresund',
+        category: 'Kulturhistorie',
+        isSpooky: false,
+        lat: 56.039,
+        lon: 12.621,
+        simDistance: '24,0 km fremme',
+        story: 'Kronborg vogtede i århundreder over Øresundstolden på det snævreste sted mellem Danmark og Sverige – og er i hele verden kendt som rammen om Shakespeares Hamlet.'
+      },
+      {
+        id: 'dragsholm-slot',
+        title: 'Dragsholm Slot & Hvide Dame',
+        category: '👻 Uhygge & Sagn',
+        isSpooky: true,
+        lat: 55.761,
+        lon: 11.404,
+        simDistance: '6,4 km fremme',
+        story: 'Bag Dragsholms tykke mure knytter der sig et af Danmarks mest kendte spøgelsessagn: historien om den hvide dame og et indmuret skeletfund fra middelalderen, som stadig giver gåsehud i tusmørket.'
+      },
+      {
+        id: 'forladt-koldkrigs-bunker',
+        title: 'Forladte Koldkrigs-bunkere & Kystanlæg',
+        category: '🏚️ Forladt Sted',
+        isSpooky: true,
+        lat: 56.153,
+        lon: 10.214,
+        simDistance: '9,1 km fremme',
+        story: 'Langs flere kyster og øde skovstrækninger ligger forladte betonbunkere og overvågningsposter fra den kolde krig – tavse, fugtige levn fra en tid, hvor beredskabet var på højeste alarm.'
+      },
+      {
+        id: 'forladt-sanatorium',
+        title: 'Gamle Forladte Sanatorier & Øde Huse',
+        category: '🏚️ Forladt Sted',
+        isSpooky: true,
+        lat: 55.928,
+        lon: 12.299,
+        simDistance: '14,7 km fremme',
+        story: 'Dybt i skovbryn og udkantsområder findes forladte bygninger, hvor natur og mos langsomt overtager tomme gange og knuste ruder – steder der hurtigt får fantasien på overarbejde på en mørk køretur.'
+      },
+      {
+        id: 'moerke-moser-galgehoje',
+        title: 'Tågede Moser & Gamle Rettersteder',
+        category: '👻 Uhygge & Folketro',
+        isSpooky: true,
+        lat: 55.405,
+        lon: 10.388,
+        simDistance: '19,2 km fremme',
+        story: 'I folketroen var mørke moser og forblæste bakketoppe steder, man skyndte sig forbi efter solnedgang – både på grund af den tætte tåge og de gamle sagn om lygtemænd og urolige sjæle.'
+      }
+    ];
+
+    const stopIdeas = [
+      {
+        id: 'sc-korsor',
+        type: 'charger',
+        typeLabel: '⚡ Ladestation',
+        name: 'Tesla Supercharger – Korsør / Halsskov',
+        meta: 'Hurtigladning tæt på motorvejen • Nem pause og toiletforhold',
+        query: 'Tesla Supercharger Korsoer'
+      },
+      {
+        id: 'view-lillebaelt',
+        type: 'view',
+        typeLabel: '🌄 Udsigtspunkt',
+        name: 'Udsigt ved Lillebælt & Hindsgavl',
+        meta: 'Kort afstikker med udsigt over vand, skov og broerne',
+        query: 'Hindsgavl Udsigt Lillebaelt'
+      },
+      {
+        id: 'play-motorvej',
+        type: 'playground',
+        typeLabel: '🛝 Legeplads',
+        name: 'Grøn raste- & legeplads ved ruten',
+        meta: 'God benstrækker for børnene på længere strækninger',
+        query: 'Legeplads rasteplads Danmark'
+      },
+      {
+        id: 'coffee-bager',
+        type: 'coffee',
+        typeLabel: '☕ Kaffestop',
+        name: 'Lokal kaffe & bageri tæt på ruten',
+        meta: 'Frisk kaffe og bagværk til at bryde turen op',
+        query: 'Kaffe og bageri naer mig'
+      }
+    ];
+
+    let currentStoryIdx = 0;
+    let activeStoryFilter = 'all';
+    let autoNarrateEnabled = true;
+    let gpsWatchId = null;
+    const announcedStoryIds = new Set();
+    let activeStopFilter = 'all';
+    let speechFallbackTimer = null;
+
+    function setStorySpeechStatus(msg, isError = false) {
+      const el = document.getElementById('story-speech-status');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.classList.remove('hidden');
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs font-semibold text-amber-300 bg-amber-950/50 border border-amber-500/30 rounded-xl px-3 py-2'
+        : 'text-xs font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2';
+    }
+
+    function getFilteredRoadtripStories() {
+      if (activeStoryFilter === 'spooky') {
+        return roadtripStories.filter(s => s.isSpooky);
+      }
+      return roadtripStories;
+    }
+
+    function filterRoadtripStories(filterType) {
+      activeStoryFilter = filterType;
+      document.querySelectorAll('.story-filter-btn').forEach(btn => {
+        btn.className = 'story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition';
+      });
+      const activeBtn = document.getElementById('story-filter-' + filterType);
+      if (activeBtn) {
+        activeBtn.className = 'story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white transition';
+      }
+
+      const list = getFilteredRoadtripStories();
+      if (list.length > 0 && !list.some(s => s.id === roadtripStories[currentStoryIdx]?.id)) {
+        currentStoryIdx = roadtripStories.findIndex(s => s.id === list[0].id);
+        renderActiveStory();
+      }
+      renderRoadtripStoriesList();
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const toRad = deg => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function stopRoadtripSpeech() {
+      if (speechFallbackTimer) {
+        clearTimeout(speechFallbackTimer);
+        speechFallbackTimer = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.cancel();
+        } catch (_) {}
+      }
+      setStorySpeechStatus('');
+    }
+
+    function speakStoryText(text, titleLabel = 'Fortælling') {
+      if (!text) return;
+      stopRoadtripSpeech();
+
+      if (!('speechSynthesis' in window)) {
+        setStorySpeechStatus(`📖 Viser "${titleLabel}" (browseren understøtter ikke stemmeoplæsning på denne enhed).`, true);
+        return;
+      }
+
+      try {
+        window.speechSynthesis.resume();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const daVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('da'));
+        if (daVoice) utter.voice = daVoice;
+        utter.lang = 'da-DK';
+        utter.rate = 1.0;
+
+        let started = false;
+        utter.onstart = () => {
+          started = true;
+          setStorySpeechStatus(`🔊 Læser højt: ${titleLabel}`);
+        };
+        utter.onend = () => {
+          if (speechFallbackTimer) {
+            clearTimeout(speechFallbackTimer);
+            speechFallbackTimer = null;
+          }
+          setStorySpeechStatus('');
+        };
+        utter.onerror = () => {
+          if (speechFallbackTimer) {
+            clearTimeout(speechFallbackTimer);
+            speechFallbackTimer = null;
+          }
+          setStorySpeechStatus(`📖 Kunne ikke afspille stemmelyd her – læs fortællingen direkte på skærmen.`, true);
+        };
+
+        window.speechSynthesis.speak(utter);
+
+        // Nogle browsere/enheder (f.eks. visse indbyggede bilbrowsere) rapporterer ingen stemmer og starter aldrig onstart
+        speechFallbackTimer = setTimeout(() => {
+          const availableVoices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          if (!started && availableVoices.length === 0) {
+            setStorySpeechStatus(`📖 Ingen dansk/system-stemme fundet på denne skærm – fortællingen vises på skærmen.`, true);
+          } else if (!started) {
+            setStorySpeechStatus(`🔊 Starter stemmeoplæsning: ${titleLabel}`);
+          }
+        }, 1200);
+      } catch (_) {
+        setStorySpeechStatus(`📖 Fortælling klar på skærmen: ${titleLabel}`, true);
+      }
+    }
+
+    function speakCurrentStory() {
+      const item = roadtripStories[currentStoryIdx];
+      if (!item) return;
+      speakStoryText(`${item.title}. ${item.story}`, item.title);
+    }
+
+    function renderActiveStory(distanceText = null) {
+      const item = roadtripStories[currentStoryIdx];
+      if (!item) return;
+      document.getElementById('story-category-badge').textContent = item.category;
+      document.getElementById('story-distance-label').textContent = distanceText || item.simDistance;
+      document.getElementById('story-place-title').textContent = item.title;
+      document.getElementById('story-place-text').textContent = item.story;
+    }
+
+    function renderRoadtripStoriesList() {
+      const container = document.getElementById('roadtrip-stories-list');
+      if (!container) return;
+      container.innerHTML = '';
+      const visibleStories = getFilteredRoadtripStories();
+      visibleStories.forEach((st) => {
+        const idx = roadtripStories.findIndex(item => item.id === st.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isCurrent = idx === currentStoryIdx;
+        btn.className = `w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+          isCurrent
+            ? 'bg-cyan-950/40 border-cyan-500/50 text-white'
+            : 'bg-slate-950 border-slate-800 hover:bg-slate-800/80 text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${st.title}</div>
+            <div class="text-[11px] text-slate-400">${st.category} • ${st.simDistance}</div>
+          </div>
+          <span class="text-xs font-bold text-cyan-300 shrink-0">🔊 Fortæl</span>
+        `;
+        btn.onclick = () => {
+          currentStoryIdx = idx;
+          renderActiveStory();
+          renderRoadtripStoriesList();
+          speakCurrentStory();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function cycleSimulatedStop() {
+      const visibleStories = getFilteredRoadtripStories();
+      const pool = visibleStories.length > 0 ? visibleStories : roadtripStories;
+      const currentPosInPool = pool.findIndex(s => s.id === roadtripStories[currentStoryIdx]?.id);
+      const nextInPool = pool[(currentPosInPool + 1) % pool.length];
+      currentStoryIdx = roadtripStories.findIndex(s => s.id === nextInPool.id);
+      const item = roadtripStories[currentStoryIdx];
+      renderActiveStory(`Simuleret passage • ${item.simDistance}`);
+      renderRoadtripStoriesList();
+      if (autoNarrateEnabled) {
+        speakCurrentStory();
+      }
+    }
+
+    function toggleAutoNarrate() {
+      autoNarrateEnabled = !autoNarrateEnabled;
+      const btn = document.getElementById('auto-narrate-btn');
+      if (autoNarrateEnabled) {
+        btn.textContent = 'Auto: TIL';
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 transition';
+      } else {
+        btn.textContent = 'Auto: FRA';
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 transition';
+        stopRoadtripSpeech();
+      }
+    }
+
+    function toggleGpsStoryGuide() {
+      const statusEl = document.getElementById('roadtrip-gps-status');
+      const btn = document.getElementById('gps-guide-btn');
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        stopRoadtripSpeech();
+        btn.textContent = '📍 Start GPS-guide';
+        statusEl.textContent = 'GPS-guide sat på pause.';
+        return;
+      }
+
+      if (!('geolocation' in navigator)) {
+        statusEl.textContent = 'Enheden understøtter ikke GPS – brug "Test næste sted på ruten" eller vælg et sted nedenfor.';
+        return;
+      }
+
+      statusEl.textContent = 'Søger efter GPS-position...';
+      btn.textContent = '⏹️ Stop GPS';
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const pool = getFilteredRoadtripStories();
+          const candidatePool = pool.length > 0 ? pool : roadtripStories;
+          let nearestItem = candidatePool[0];
+          let nearestKm = Infinity;
+
+          candidatePool.forEach((st) => {
+            const km = haversineKm(latitude, longitude, st.lat, st.lon);
+            if (km < nearestKm) {
+              nearestKm = km;
+              nearestItem = st;
+            }
+          });
+
+          currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
+          const nearest = roadtripStories[currentStoryIdx];
+          const distLabel = nearestKm < 1
+            ? `${Math.round(nearestKm * 1000)} m væk`
+            : `${nearestKm.toFixed(1)} km væk`;
+
+          statusEl.textContent = `Aktiv GPS • Nærmeste seværdighed: ${nearest.title} (${distLabel})`;
+          renderActiveStory(distLabel);
+          renderRoadtripStoriesList();
+
+          if (autoNarrateEnabled && nearestKm <= 8 && !announcedStoryIds.has(nearest.id)) {
+            announcedStoryIds.add(nearest.id);
+            speakCurrentStory();
+          }
+        },
+        (err) => {
+          gpsWatchId = null;
+          btn.textContent = '📍 Start GPS-guide';
+          statusEl.textContent = `Kunne ikke hente GPS (${err.message}). Du kan stadig vælge steder manuelt eller teste ruten.`;
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 12000 }
+      );
+    }
+
+    function filterStopIdeas(filterType) {
+      activeStopFilter = filterType;
+      document.querySelectorAll('.stop-filter-btn').forEach(btn => {
+        btn.className = 'stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition';
+      });
+      const activeBtn = document.getElementById('stop-filter-' + filterType);
+      if (activeBtn) {
+        activeBtn.className = 'stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition';
+      }
+      renderStopIdeasList();
+    }
+
+    function sendStopToNavigation(stop) {
+      const feedbackEl = document.getElementById('stop-nav-feedback');
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.query)}`;
+      feedbackEl.classList.remove('hidden');
+      feedbackEl.textContent = `🧭 Sendt til kort: "${stop.name}" – åbner rute i nyt faneblad, så føreren nemt kan følge den.`;
+      window.open(mapsUrl, '_blank');
+    }
+
+    function renderStopIdeasList() {
+      const container = document.getElementById('stop-ideas-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const filtered = activeStopFilter === 'all'
+        ? stopIdeas
+        : stopIdeas.filter(s => s.type === activeStopFilter);
+
+      filtered.forEach(stop => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300">${stop.typeLabel}</span>
+              <span class="font-bold text-sm text-white">${stop.name}</span>
+            </div>
+            <p class="text-xs text-slate-400">${stop.meta}</p>
+          </div>
+          <button class="touch-btn px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold shrink-0 transition">
+            🧭 Send til kort
+          </button>
+        `;
+        card.querySelector('button').onclick = () => sendStopToNavigation(stop);
+        container.appendChild(card);
+      });
+    }
+
     renderChannelList();
     playStream(channels[0]);
     loadQuiz();
-
-    if (ytAccessToken) {
-      updateYouTubeProfileUI();
-      initConnectedYouTubeSession();
-    } else {
-      renderDefaultSampleYouTubeVideos();
-    }
+    renderActiveStory();
+    renderRoadtripStoriesList();
+    renderStopIdeasList();
   </script>
 </body>
 </html>
