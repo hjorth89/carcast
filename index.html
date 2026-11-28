@@ -7,17 +7,24 @@
   <title>CarCast – Tesla Web OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .touch-btn { min-height: 52px; }
+    .touch-btn { min-height: 50px; }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none font-sans">
 
   <!-- TOP NAVIGATION (Optimeret til Tesla touchskærm) -->
-  <header class="bg-slate-900/90 border-b border-slate-800 px-6 py-3 flex items-center justify-between gap-4 shrink-0 overflow-x-auto">
+  <header class="bg-slate-900/90 border-b border-slate-800 px-5 py-3 flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
     <div class="flex items-center gap-3 shrink-0">
       <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl tracking-tighter shadow-lg shadow-red-600/30">
         T
@@ -31,18 +38,19 @@
     </div>
 
     <!-- Hovedfaner -->
-    <nav class="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0">
+    <nav class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0">
       <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm bg-red-600 text-white transition">
         📺 Live TV & IPTV
       </button>
-      <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
-        ▶️ YouTube
+      <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition flex items-center gap-2">
+        <span>▶️ YouTube</span>
+        <span id="yt-nav-badge" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
       </button>
       <button onclick="switchTab('apps')" id="tab-apps" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
-        🚀 Apps (Fuldskærm)
+        🚀 Apps
       </button>
       <button onclick="switchTab('games')" id="tab-games" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
-        🎲 Selskabsspil
+        🎲 Spil
       </button>
       <button onclick="switchTab('pair')" id="tab-pair" class="tab-btn touch-btn px-4 rounded-xl font-semibold text-sm text-slate-300 hover:bg-slate-800 transition">
         📱 Mobil-parring
@@ -61,17 +69,16 @@
   </header>
 
   <!-- HOVEDINDHOLD -->
-  <main class="flex-1 overflow-y-auto p-6 pb-24">
+  <main class="flex-1 overflow-y-auto p-5 pb-24">
 
-    <!-- FANE 1: LIVE TV & IPTV -->
+    <!-- =================================================================== -->
+    <!-- FANE 1: LIVE TV & IPTV                                              -->
+    <!-- =================================================================== -->
     <section id="view-tv" class="tab-view grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
       <!-- Videoafspiller (Canvas-motor til kørsel + valgfri standard <video> til Park) -->
       <div class="lg:col-span-2 flex flex-col gap-4">
         <div onclick="resumeAudioContext()" class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 aspect-video shadow-2xl cursor-pointer group">
-          <!-- Canvas-afspiller: tegner billeder direkte så Tesla ikke blokerer video under kørsel -->
           <canvas id="canvas-player" class="w-full h-full object-contain block"></canvas>
-
-          <!-- Standard video-tag (kun aktivt hvis brugeren vælger 'Standard Video') -->
           <video id="hls-player" controls playsinline class="hidden w-full h-full object-contain"></video>
 
           <!-- Status / Lyd-aktivering overlay på Canvas -->
@@ -121,26 +128,133 @@
           <h3 class="font-bold text-base">Kanaloversigt</h3>
           <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">3 kanaler</span>
         </div>
-        <div id="channel-list" class="space-y-2 overflow-y-auto pr-1 flex-1">
-          <!-- Udfyldes af JavaScript -->
+        <div id="channel-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- FANE 2: YOUTUBE (PERSONLIG PROFIL, FORSLAG & SØGNING)               -->
+    <!-- =================================================================== -->
+    <section id="view-youtube" class="tab-view hidden max-w-6xl mx-auto space-y-5">
+
+      <!-- Topbjælke: Søgning + YouTube Profilstatus -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <!-- Søgefelt / direkte URL -->
+        <div class="flex-1 flex gap-2">
+          <input id="yt-input" onkeydown="if(event.key==='Enter') handleYouTubeSearchOrUrl()" type="text" placeholder="Søg på YouTube eller indsæt video-link..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500" />
+          <button onclick="handleYouTubeSearchOrUrl()" class="touch-btn px-5 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm shrink-0">
+            🔍 Søg / Afspil
+          </button>
+        </div>
+
+        <!-- Profil-knap (Ikke forbundet vs. Forbundet) -->
+        <div id="yt-profile-disconnected" class="flex items-center gap-2 shrink-0">
+          <button onclick="openYtConnectModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold flex items-center gap-2 text-white transition">
+            <span class="w-6 h-6 rounded-full bg-red-600 text-xs flex items-center justify-center font-black">▶</span>
+            <span>Connect YouTube-profil</span>
+          </button>
+        </div>
+
+        <div id="yt-profile-connected" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 shrink-0">
+          <img id="yt-avatar" src="" alt="" class="w-8 h-8 rounded-full bg-slate-800 object-cover" />
+          <div class="text-left">
+            <div id="yt-channel-name" class="text-xs font-bold text-white leading-tight">Din YouTube</div>
+            <div class="text-[11px] text-emerald-400">Profil forbundet</div>
+          </div>
+          <button onclick="disconnectYouTube()" class="ml-1 px-2.5 py-1.5 bg-slate-800 hover:bg-rose-900/50 text-slate-300 hover:text-rose-300 rounded-lg text-xs font-semibold transition" title="Log ud af YouTube">
+            Log ud
+          </button>
         </div>
       </div>
+
+      <!-- YouTube Videoafspiller + Info -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div class="lg:col-span-2 space-y-3">
+          <div class="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+            <iframe id="yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+            <!-- Sløring hvis førertilstand er aktiv -->
+            <div id="yt-driver-blur" class="hidden absolute inset-0 backdrop-blur-2xl bg-slate-950/85 flex flex-col items-center justify-center text-center p-6 z-20">
+              <div class="text-4xl mb-2">🛡️</div>
+              <h3 class="text-lg font-bold text-white">Førertilstand aktiveret</h3>
+              <p class="text-xs text-slate-300 max-w-sm mt-1 mb-3">YouTube-billedet er sløret under kørsel. Skift til Passager-tilstand øverst for at se video.</p>
+              <button onclick="toggleDriverMode()" class="px-4 py-2 bg-red-600 rounded-xl text-xs font-bold">Skift til Passager-tilstand</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="yt-now-playing-title" class="font-bold text-base text-white">lofi hip hop radio 📚 beats to relax/study to</h3>
+              <p id="yt-now-playing-channel" class="text-xs text-slate-400 mt-0.5">Lofi Girl • Vælg en video fra dit feed herunder</p>
+            </div>
+            <button onclick="launchCurrentYtFullscreen()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 shrink-0">
+              ⛶ Åbn i Tesla Fuldskærm (Park)
+            </button>
+          </div>
+        </div>
+
+        <!-- Hurtig info / Guide boks når man ikke er logget ind -->
+        <div id="yt-onboarding-card" class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-lg">✨</div>
+            <h3 class="font-bold text-base">Få din egen YouTube-forside</h3>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Når du forbinder din YouTube-profil, henter CarCast automatisk:
+          </p>
+          <ul class="text-xs text-slate-300 space-y-2">
+            <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> <span><strong>Dit personlige feed</strong> med nye videoer fra dine abonnementer</span></li>
+            <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> <span><strong>Alle dine kanaler</strong> samlet i én trykvenlig oversigt</span></li>
+            <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> <span><strong>Dine likede videoer</strong> og fuld YouTube-søgning</span></li>
+          </ul>
+          <button onclick="openYtConnectModal()" class="w-full touch-btn bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
+            Forbind YouTube-konto nu
+          </button>
+          <p class="text-[11px] text-slate-400 text-center">
+            Tip: Du kan også logge ind på din telefon under <strong>Mobil-parring</strong> og sende sessionen til bilen med 1 tryk.
+          </p>
+        </div>
+
+        <!-- Kanal-genveje når man ER logget ind -->
+        <div id="yt-subs-sidebar" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[380px]">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Dine Abonnementer</h3>
+            <span id="yt-subs-count" class="text-[11px] bg-slate-800 px-2 py-0.5 rounded-md text-slate-300">0</span>
+          </div>
+          <div id="yt-subs-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Feed-kategori faner -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2 overflow-x-auto">
+            <button onclick="switchYtFeedCategory('home')" id="yt-cat-home" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-red-600 text-white transition">
+              ✨ Forslag & Dit Feed
+            </button>
+            <button onclick="switchYtFeedCategory('likes')" id="yt-cat-likes" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
+              👍 Likede videoer
+            </button>
+            <button onclick="switchYtFeedCategory('trending')" id="yt-cat-trending" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
+              🔥 Populært i Danmark
+            </button>
+          </div>
+          <button onclick="refreshCurrentYtFeed()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300">
+            🔄 Opdater feed
+          </button>
+        </div>
+
+        <!-- Status / fejlbesked til YouTube feed -->
+        <div id="yt-feed-status" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-300"></div>
+
+        <!-- Video-grid (Forslag, abonnementer, søgeresultater) -->
+        <div id="yt-video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
     </section>
 
-    <!-- FANE 2: YOUTUBE -->
-    <section id="view-youtube" class="tab-view hidden max-w-5xl mx-auto space-y-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-3">
-        <input id="yt-input" type="text" placeholder="Indsæt YouTube Video-ID eller URL (f.eks. jfKfPfyJRdk)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500" />
-        <button onclick="loadYouTubeVideo()" class="touch-btn px-6 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm">
-          Afspil video
-        </button>
-      </div>
-      <div class="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
-        <iframe id="yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-      </div>
-    </section>
-
-    <!-- FANE 3: APPS & TESLA FULDSKÆRMS-LAUNCHER -->
+    <!-- =================================================================== -->
+    <!-- FANE 3: APPS & TESLA FULDSKÆRMS-LAUNCHER                            -->
+    <!-- =================================================================== -->
     <section id="view-apps" class="tab-view hidden max-w-5xl mx-auto space-y-6">
       <div class="bg-gradient-to-r from-red-950/60 to-slate-900 border border-red-800/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -174,7 +288,9 @@
       </div>
     </section>
 
-    <!-- FANE 4: SELSKABSSPIL (MED STEMMEOPLÆSNING TIL KØRSEL) -->
+    <!-- =================================================================== -->
+    <!-- FANE 4: SELSKABSSPIL (MED STEMMEOPLÆSNING TIL KØRSEL)               -->
+    <!-- =================================================================== -->
     <section id="view-games" class="tab-view hidden max-w-3xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
         <div class="flex items-center justify-between gap-4">
@@ -188,9 +304,7 @@
         </div>
 
         <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center">
-          <p id="quiz-question" class="text-xl font-semibold leading-relaxed">
-            Indlæser spørgsmål...
-          </p>
+          <p id="quiz-question" class="text-xl font-semibold leading-relaxed">Indlæser spørgsmål...</p>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
@@ -206,12 +320,14 @@
       </div>
     </section>
 
-    <!-- FANE 5: QR-PARRING MED MOBIL -->
+    <!-- =================================================================== -->
+    <!-- FANE 5: QR-PARRING MED MOBIL                                        -->
+    <!-- =================================================================== -->
     <section id="view-pair" class="tab-view hidden max-w-2xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
         <h2 class="text-2xl font-bold">Forbind din telefon til bilen</h2>
         <p class="text-sm text-slate-400 max-w-md mx-auto">
-          Scan QR-koden med din mobil for at sende dine egne M3U IPTV-lister og YouTube-videoer direkte op på bilens skærm.
+          Scan QR-koden med din mobil for at logge ind på din YouTube-profil med FaceID/fingeraftryk eller sende M3U IPTV-lister direkte til bilen.
         </p>
 
         <div class="bg-white p-4 rounded-2xl inline-block shadow-xl">
@@ -252,6 +368,42 @@
     <audio id="radio-audio" preload="none"></audio>
   </footer>
 
+  <!-- MODAL TIL YOUTUBE OAUTH CONNECT -->
+  <div id="yt-connect-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-red-600 flex items-center justify-center text-xs font-black">▶</span>
+          <span>Forbind din YouTube-profil</span>
+        </h3>
+        <button onclick="closeYtConnectModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Indsæt dit gratis <strong>Google OAuth Client ID</strong> (med <em>YouTube Data API v3</em> aktiveret) for at hente dine abonnementer, likede videoer og personlige forslag.
+      </p>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold text-slate-300">Google OAuth Client ID</label>
+        <input id="yt-client-id-input" type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-xs font-mono" placeholder="1234567890-abcdefg.apps.googleusercontent.com" />
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+        <div class="font-semibold text-slate-300">Hurtig tjekliste i Google Cloud Console:</div>
+        <div>1. Aktivér <strong>YouTube Data API v3</strong></div>
+        <div>2. Tilføj <code class="text-amber-300" id="origin-hint">https://hjorth89.github.io</code> under <em>Authorized JavaScript origins</em></div>
+        <div>3. Tilføj din Gmail under <em>OAuth consent screen → Test users</em></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeYtConnectModal()" class="px-4 py-2.5 bg-slate-800 rounded-xl text-sm">Annuller</button>
+        <button onclick="startGoogleYouTubeLogin(false)" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-bold shadow-lg">
+          🔐 Log ind med Google
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL TIL M3U PLAYLIST IMPORT -->
   <div id="m3u-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4">
@@ -289,9 +441,11 @@
     </div>
   </div>
 
-  <!-- MOBIL-FJERNBETJENING (Viser sig automatisk når QR-koden scannes på telefonen) -->
+  <!-- ===================================================================== -->
+  <!-- MOBIL-FJERNBETJENING (Viser sig når QR-koden scannes på telefonen)     -->
+  <!-- ===================================================================== -->
   <div id="mobile-remote-view" class="hidden fixed inset-0 bg-slate-950 text-slate-100 z-50 overflow-y-auto p-6">
-    <div class="max-w-md mx-auto space-y-6">
+    <div class="max-w-md mx-auto space-y-5">
       <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
         <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl">T</div>
         <div>
@@ -300,7 +454,31 @@
         </div>
       </div>
 
+      <!-- 1. YouTube Profil Login direkte fra mobilen -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md bg-red-600 flex items-center justify-center text-xs font-black">▶</span>
+          <h2 class="font-bold text-sm">Forbind YouTube-profil til bilen</h2>
+        </div>
+        <p class="text-xs text-slate-400">
+          Log ind på din telefon med FaceID/fingeraftryk, så dukker dit YouTube-feed automatisk op i bilen uden at du skal taste kodeord på bilskærmen.
+        </p>
+        <div>
+          <label class="text-[11px] font-bold text-slate-300 block mb-1">Google OAuth Client ID</label>
+          <input id="mobile-yt-client-id" type="text" placeholder="1234567890-abc.apps.googleusercontent.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono" />
+        </div>
+        <button onclick="startGoogleYouTubeLogin(true)" class="w-full py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl font-bold text-xs text-white transition">
+          🔐 Log ind med YouTube & send til bil
+        </button>
+      </div>
+
+      <!-- 2. Send IPTV & YouTube video -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Cloudflare Worker URL</label>
+          <input id="mobile-worker-url" type="url" placeholder="https://carcast-proxy.dit-navn.workers.dev" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono" />
+        </div>
+
         <div>
           <label class="text-xs font-bold text-slate-300 block mb-1">Send M3U IPTV-link til Tesla</label>
           <input id="mobile-m3u-url" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-sm" />
@@ -308,17 +486,12 @@
 
         <div>
           <label class="text-xs font-bold text-slate-300 block mb-1">Eller indsæt rå M3U-tekst</label>
-          <textarea id="mobile-m3u-text" rows="4" placeholder="#EXTM3U..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono"></textarea>
+          <textarea id="mobile-m3u-text" rows="3" placeholder="#EXTM3U..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono"></textarea>
         </div>
 
         <div>
-          <label class="text-xs font-bold text-slate-300 block mb-1">Send YouTube-video til Tesla</label>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Send specifik YouTube-video til Tesla</label>
           <input id="mobile-yt-url" type="text" placeholder="Indsæt YouTube link eller video-ID..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-sm" />
-        </div>
-
-        <div>
-          <label class="text-xs font-bold text-slate-300 block mb-1">Cloudflare Worker URL</label>
-          <input id="mobile-worker-url" type="url" placeholder="https://carcast-proxy.dit-navn.workers.dev" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono" />
         </div>
 
         <button onclick="sendFromMobileToCar()" class="w-full py-3.5 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
@@ -330,7 +503,9 @@
   </div>
 
   <script>
+    // =========================================================================
     // 0. NAVIGATION & FØRERTILSTAND
+    // =========================================================================
     let isDriverMode = false;
 
     function switchTab(tabName) {
@@ -351,21 +526,26 @@
 
     function toggleDriverMode() {
       isDriverMode = !isDriverMode;
-      const overlay = document.getElementById('driver-blur-overlay');
+      const tvOverlay = document.getElementById('driver-blur-overlay');
+      const ytOverlay = document.getElementById('yt-driver-blur');
       const btn = document.getElementById('driver-mode-btn');
 
       if (isDriverMode) {
-        overlay.classList.remove('hidden');
+        tvOverlay.classList.remove('hidden');
+        ytOverlay.classList.remove('hidden');
         btn.innerHTML = '<span>🛡️ Førertilstand (Sløret)</span>';
         btn.className = 'touch-btn px-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-bold flex items-center gap-2 hover:bg-amber-500/20 transition';
       } else {
-        overlay.classList.add('hidden');
+        tvOverlay.classList.add('hidden');
+        ytOverlay.classList.add('hidden');
         btn.innerHTML = '<span>💺 Passager ser med</span>';
         btn.className = 'touch-btn px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-500/20 transition';
       }
     }
 
+    // =========================================================================
     // 1. WORKER KONFIGURATION & MOBIL-FJERNBETJENING
+    // =========================================================================
     let workerBaseUrl = (localStorage.getItem('carcast_worker_url') || '').replace(/\/$/, '');
     const urlParams = new URLSearchParams(window.location.search);
     const mobilePairParam = urlParams.get('pair');
@@ -398,9 +578,10 @@
       document.getElementById('mobile-remote-view').classList.remove('hidden');
       document.getElementById('mobile-pair-code').textContent = mobilePairParam;
       document.getElementById('mobile-worker-url').value = workerBaseUrl;
+      document.getElementById('mobile-yt-client-id').value = localStorage.getItem('carcast_yt_client_id') || '';
     }
 
-    async function sendFromMobileToCar() {
+    async function sendFromMobileToCar(extraPayload = {}) {
       const statusEl = document.getElementById('mobile-status-msg');
       const wUrl = document.getElementById('mobile-worker-url').value.trim().replace(/\/$/, '');
       if (!wUrl) {
@@ -426,7 +607,8 @@
             code: mobilePairParam,
             m3uUrl: document.getElementById('mobile-m3u-url').value.trim(),
             m3uText: document.getElementById('mobile-m3u-text').value.trim(),
-            youtubeId
+            youtubeId,
+            ...extraPayload
           })
         });
         if (!res.ok) throw new Error("Fejl ved afsendelse");
@@ -438,7 +620,9 @@
       }
     }
 
+    // =========================================================================
     // 2. ENHEDSKODE & QR-PARRING
+    // =========================================================================
     let deviceCode = localStorage.getItem('carcast_device_code');
     if (!deviceCode) {
       deviceCode = 'TESLA-' + Math.floor(1000 + Math.random() * 9000);
@@ -458,21 +642,464 @@
           const json = await res.json();
           if (json.paired && json.data && json.data.updatedAt > lastSyncedTimestamp) {
             lastSyncedTimestamp = json.data.updatedAt;
+
             if (json.data.m3uUrl) {
               await fetchAndParseM3UUrl(json.data.m3uUrl);
             } else if (json.data.m3uText) {
               parseM3UString(json.data.m3uText);
             }
+
+            if (json.data.ytAccessToken) {
+              ytAccessToken = json.data.ytAccessToken;
+              localStorage.setItem('carcast_yt_access_token', ytAccessToken);
+              if (json.data.ytClientId) {
+                ytClientId = json.data.ytClientId;
+                localStorage.setItem('carcast_yt_client_id', ytClientId);
+              }
+              switchTab('youtube');
+              await initConnectedYouTubeSession();
+            }
+
             if (json.data.youtubeId) {
               switchTab('youtube');
-              document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${json.data.youtubeId}?autoplay=1&rel=0`;
+              playYouTubeById(json.data.youtubeId, "Sendt fra din telefon", "Mobil-fjernbetjening");
             }
           }
         } catch (_) {}
       }, 3000);
     }
 
-    // 3. STANDARD KANALER & DUAL-ENGINE VIDEOAFSPILLER (CANVAS TIL KØRSEL + STANDARD <VIDEO>)
+    // =========================================================================
+    // 3. YOUTUBE PROFIL-FORBINDELSE, PERSONLIGT FEED & SØGNING
+    // =========================================================================
+    let ytClientId = localStorage.getItem('carcast_yt_client_id') || '';
+    let ytAccessToken = localStorage.getItem('carcast_yt_access_token') || '';
+    let ytProfile = null;
+    try {
+      ytProfile = JSON.parse(localStorage.getItem('carcast_yt_profile') || 'null');
+    } catch (_) {}
+
+    let currentYtFeedCategory = 'home';
+    let currentYtVideoId = 'jfKfPfyJRdk';
+    let ytSubscriptionsCache = [];
+
+    document.getElementById('origin-hint').textContent = window.location.origin;
+
+    function openYtConnectModal() {
+      document.getElementById('yt-client-id-input').value = ytClientId;
+      document.getElementById('yt-connect-modal').classList.remove('hidden');
+    }
+    function closeYtConnectModal() {
+      document.getElementById('yt-connect-modal').classList.add('hidden');
+    }
+
+    function startGoogleYouTubeLogin(fromMobile = false) {
+      const inputEl = fromMobile
+        ? document.getElementById('mobile-yt-client-id')
+        : document.getElementById('yt-client-id-input');
+
+      const clientId = inputEl.value.trim();
+      if (!clientId) {
+        alert("Indtast dit Google OAuth Client ID først.");
+        return;
+      }
+
+      ytClientId = clientId;
+      localStorage.setItem('carcast_yt_client_id', clientId);
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        alert("Google Login-biblioteket indlæses stadig. Prøv igen om 2 sekunder.");
+        return;
+      }
+
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/youtube.readonly',
+        callback: async (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            ytAccessToken = tokenResponse.access_token;
+            localStorage.setItem('carcast_yt_access_token', ytAccessToken);
+
+            if (fromMobile) {
+              await sendFromMobileToCar({
+                ytAccessToken: ytAccessToken,
+                ytClientId: ytClientId
+              });
+            } else {
+              closeYtConnectModal();
+              await initConnectedYouTubeSession();
+            }
+          }
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    function disconnectYouTube() {
+      ytAccessToken = '';
+      ytProfile = null;
+      ytSubscriptionsCache = [];
+      localStorage.removeItem('carcast_yt_access_token');
+      localStorage.removeItem('carcast_yt_profile');
+      updateYouTubeProfileUI();
+      renderDefaultSampleYouTubeVideos();
+    }
+
+    function updateYouTubeProfileUI() {
+      const disconnectedBox = document.getElementById('yt-profile-disconnected');
+      const connectedBox = document.getElementById('yt-profile-connected');
+      const onboardingCard = document.getElementById('yt-onboarding-card');
+      const subsSidebar = document.getElementById('yt-subs-sidebar');
+      const navBadge = document.getElementById('yt-nav-badge');
+
+      if (ytAccessToken && ytProfile) {
+        disconnectedBox.classList.add('hidden');
+        connectedBox.classList.remove('hidden');
+        onboardingCard.classList.add('hidden');
+        subsSidebar.classList.remove('hidden');
+        navBadge.classList.remove('hidden');
+
+        document.getElementById('yt-channel-name').textContent = ytProfile.title || 'Din YouTube';
+        if (ytProfile.avatar) {
+          document.getElementById('yt-avatar').src = ytProfile.avatar;
+        }
+      } else {
+        disconnectedBox.classList.remove('hidden');
+        connectedBox.classList.add('hidden');
+        onboardingCard.classList.remove('hidden');
+        subsSidebar.classList.add('hidden');
+        navBadge.classList.add('hidden');
+      }
+    }
+
+    async function ytApiFetch(endpoint) {
+      if (!ytAccessToken) throw new Error("NOT_CONNECTED");
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/${endpoint}`, {
+        headers: {
+          'Authorization': `Bearer ${ytAccessToken}`
+        }
+      });
+      if (res.status === 401) {
+        ytAccessToken = '';
+        localStorage.removeItem('carcast_yt_access_token');
+        updateYouTubeProfileUI();
+        throw new Error("TOKEN_EXPIRED");
+      }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `YouTube API fejl (${res.status})`);
+      }
+      return res.json();
+    }
+
+    async function initConnectedYouTubeSession() {
+      try {
+        // 1. Hent brugerens egen YouTube-kanal/profil
+        const meData = await ytApiFetch('channels?part=snippet&mine=true');
+        if (meData.items && meData.items.length > 0) {
+          const snip = meData.items[0].snippet;
+          ytProfile = {
+            title: snip.title,
+            avatar: snip.thumbnails?.default?.url || ''
+          };
+          localStorage.setItem('carcast_yt_profile', JSON.stringify(ytProfile));
+        } else {
+          ytProfile = { title: 'Google Konto', avatar: '' };
+        }
+        updateYouTubeProfileUI();
+
+        // 2. Hent brugerens abonnementer og indlæs personligt feed
+        await loadYouTubeFeed('home');
+      } catch (err) {
+        showYtFeedStatus(
+          err.message === "TOKEN_EXPIRED"
+            ? "⏰ Din YouTube-login session er udløbet. Tryk på 'Connect YouTube-profil' for at genopfriske."
+            : `⚠️ Kunne ikke hente YouTube-profil: ${err.message}`
+        );
+      }
+    }
+
+    function switchYtFeedCategory(cat) {
+      currentYtFeedCategory = cat;
+      document.querySelectorAll('.yt-cat-btn').forEach(btn => {
+        btn.classList.remove('bg-red-600', 'text-white');
+        btn.classList.add('bg-slate-900', 'text-slate-300', 'border', 'border-slate-800');
+      });
+      const active = document.getElementById('yt-cat-' + cat);
+      if (active) {
+        active.classList.add('bg-red-600', 'text-white');
+        active.classList.remove('bg-slate-900', 'text-slate-300', 'border', 'border-slate-800');
+      }
+      loadYouTubeFeed(cat);
+    }
+
+    function refreshCurrentYtFeed() {
+      loadYouTubeFeed(currentYtFeedCategory);
+    }
+
+    function showYtFeedStatus(message) {
+      const box = document.getElementById('yt-feed-status');
+      if (!message) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      } else {
+        box.classList.remove('hidden');
+        box.textContent = message;
+      }
+    }
+
+    function formatRelativeTime(isoString) {
+      if (!isoString) return '';
+      const diffMs = Date.now() - new Date(isoString).getTime();
+      const mins = Math.floor(diffMs / 60000);
+      if (mins < 60) return `for ${Math.max(1, mins)} min. siden`;
+      const hours = Math.floor(mins / 60);
+      if (hours < 24) return `for ${hours} timer siden`;
+      const days = Math.floor(hours / 24);
+      if (days < 30) return `for ${days} dage siden`;
+      const months = Math.floor(days / 30);
+      return `for ${months} mdr. siden`;
+    }
+
+    async function loadYouTubeFeed(category) {
+      if (!ytAccessToken) {
+        showYtFeedStatus("Forbind din YouTube-profil øverst til højre for at se dit personlige feed, abonnementer og anbefalinger.");
+        renderDefaultSampleYouTubeVideos();
+        return;
+      }
+
+      showYtFeedStatus("⏳ Henter dit personlige YouTube-feed...");
+      const grid = document.getElementById('yt-video-grid');
+      grid.innerHTML = '';
+
+      try {
+        if (category === 'home') {
+          // Hent brugerens abonnementer
+          const subsRes = await ytApiFetch('subscriptions?part=snippet&mine=true&maxResults=25&order=relevance');
+          ytSubscriptionsCache = (subsRes.items || []).map(item => ({
+            channelId: item.snippet.resourceId.channelId,
+            title: item.snippet.title,
+            thumb: item.snippet.thumbnails?.default?.url || ''
+          }));
+          renderSubscriptionsSidebar();
+
+          if (ytSubscriptionsCache.length === 0) {
+            // Hvis brugeren ingen abonnementer har, vis populære videoer i DK
+            const popRes = await ytApiFetch('videos?part=snippet&chart=mostPopular&regionCode=DK&maxResults=16');
+            const videos = (popRes.items || []).map(v => ({
+              id: v.id,
+              title: v.snippet.title,
+              channel: v.snippet.channelTitle,
+              thumb: v.snippet.thumbnails?.medium?.url || v.snippet.thumbnails?.default?.url,
+              publishedAt: v.snippet.publishedAt
+            }));
+            showYtFeedStatus(null);
+            renderYouTubeVideoGrid(videos);
+            return;
+          }
+
+          // Hent seneste uploads fra op til 10 abonnerede kanaler parallelt
+          const topChannels = ytSubscriptionsCache.slice(0, 10);
+          const activityPromises = topChannels.map(ch =>
+            ytApiFetch(`activities?part=snippet,contentDetails&channelId=${ch.channelId}&maxResults=4`).catch(() => ({ items: [] }))
+          );
+          const results = await Promise.all(activityPromises);
+
+          const seenIds = new Set();
+          const feedVideos = [];
+
+          for (const res of results) {
+            for (const item of (res.items || [])) {
+              const videoId = item.contentDetails?.upload?.videoId;
+              if (videoId && !seenIds.has(videoId)) {
+                seenIds.add(videoId);
+                feedVideos.push({
+                  id: videoId,
+                  title: item.snippet.title,
+                  channel: item.snippet.channelTitle,
+                  thumb: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.high?.url || '',
+                  publishedAt: item.snippet.publishedAt
+                });
+              }
+            }
+          }
+
+          // Sortér nyeste videoer øverst (præcis som et abonnement-/forsidefeed)
+          feedVideos.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+
+          showYtFeedStatus(feedVideos.length === 0 ? "Ingen nye videoer fundet fra dine abonnementer." : null);
+          renderYouTubeVideoGrid(feedVideos.slice(0, 24));
+
+        } else if (category === 'likes') {
+          const likesRes = await ytApiFetch('videos?part=snippet&myRating=like&maxResults=20');
+          const videos = (likesRes.items || []).map(v => ({
+            id: v.id,
+            title: v.snippet.title,
+            channel: v.snippet.channelTitle,
+            thumb: v.snippet.thumbnails?.medium?.url || '',
+            publishedAt: v.snippet.publishedAt
+          }));
+          showYtFeedStatus(videos.length === 0 ? "Du har ingen offentlige likede videoer." : null);
+          renderYouTubeVideoGrid(videos);
+
+        } else if (category === 'trending') {
+          const popRes = await ytApiFetch('videos?part=snippet&chart=mostPopular&regionCode=DK&maxResults=20');
+          const videos = (popRes.items || []).map(v => ({
+            id: v.id,
+            title: v.snippet.title,
+            channel: v.snippet.channelTitle,
+            thumb: v.snippet.thumbnails?.medium?.url || '',
+            publishedAt: v.snippet.publishedAt
+          }));
+          showYtFeedStatus(null);
+          renderYouTubeVideoGrid(videos);
+        }
+      } catch (err) {
+        showYtFeedStatus(
+          err.message === "TOKEN_EXPIRED"
+            ? "⏰ Din YouTube-session er udløbet. Tryk på 'Connect YouTube-profil' for at logge ind igen."
+            : `⚠️ Fejl ved hentning af feed: ${err.message}`
+        );
+      }
+    }
+
+    async function loadVideosForSubscribedChannel(channelId, channelName) {
+      showYtFeedStatus(`⏳ Henter nyeste videoer fra ${channelName}...`);
+      try {
+        const res = await ytApiFetch(`activities?part=snippet,contentDetails&channelId=${channelId}&maxResults=16`);
+        const videos = [];
+        const seen = new Set();
+        for (const item of (res.items || [])) {
+          const vid = item.contentDetails?.upload?.videoId;
+          if (vid && !seen.has(vid)) {
+            seen.add(vid);
+            videos.push({
+              id: vid,
+              title: item.snippet.title,
+              channel: item.snippet.channelTitle,
+              thumb: item.snippet.thumbnails?.medium?.url || '',
+              publishedAt: item.snippet.publishedAt
+            });
+          }
+        }
+        showYtFeedStatus(videos.length === 0 ? `Ingen uploads fundet for ${channelName}.` : null);
+        renderYouTubeVideoGrid(videos);
+      } catch (err) {
+        showYtFeedStatus(`⚠️ Kunne ikke hente kanalvideoer: ${err.message}`);
+      }
+    }
+
+    function renderSubscriptionsSidebar() {
+      const container = document.getElementById('yt-subs-list');
+      document.getElementById('yt-subs-count').textContent = ytSubscriptionsCache.length;
+      container.innerHTML = '';
+
+      ytSubscriptionsCache.forEach(sub => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center gap-3";
+        btn.innerHTML = `
+          <img src="${sub.thumb}" alt="" class="w-8 h-8 rounded-full bg-slate-800 object-cover shrink-0" />
+          <span class="text-xs font-semibold text-slate-200 truncate">${sub.title}</span>
+        `;
+        btn.onclick = () => loadVideosForSubscribedChannel(sub.channelId, sub.title);
+        container.appendChild(btn);
+      });
+    }
+
+    async function handleYouTubeSearchOrUrl() {
+      const input = document.getElementById('yt-input').value.trim();
+      if (!input) return;
+
+      // Tjek først om brugeren indsatte et direkte YouTube-link eller 11-tegns Video-ID
+      const urlMatch = input.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([0-9A-Za-z_-]{11})/);
+      if (urlMatch || /^[0-9A-Za-z_-]{11}$/.test(input)) {
+        const videoId = urlMatch ? urlMatch[1] : input;
+        playYouTubeById(videoId, "Direkte afspilning", "YouTube");
+        return;
+      }
+
+      // Ellers søg via brugerens forbundne YouTube-konto
+      if (!ytAccessToken) {
+        showYtFeedStatus("💡 Forbind din YouTube-profil øverst til højre for at søge med søgeord – eller indsæt en direkte YouTube-URL i søgefeltet.");
+        return;
+      }
+
+      showYtFeedStatus(`🔍 Søger på YouTube efter "${input}"...`);
+      try {
+        const searchRes = await ytApiFetch(`search?part=snippet&type=video&maxResults=20&q=${encodeURIComponent(input)}`);
+        const videos = (searchRes.items || []).map(item => ({
+          id: item.id.videoId,
+          title: item.snippet.title,
+          channel: item.snippet.channelTitle,
+          thumb: item.snippet.thumbnails?.medium?.url || '',
+          publishedAt: item.snippet.publishedAt
+        }));
+        showYtFeedStatus(videos.length === 0 ? `Ingen resultater for "${input}".` : null);
+        renderYouTubeVideoGrid(videos);
+      } catch (err) {
+        showYtFeedStatus(`⚠️ Søgefejl: ${err.message}`);
+      }
+    }
+
+    function playYouTubeById(videoId, title, channel) {
+      currentYtVideoId = videoId;
+      document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+      if (title) document.getElementById('yt-now-playing-title').textContent = title;
+      if (channel) document.getElementById('yt-now-playing-channel').textContent = channel;
+    }
+
+    function launchCurrentYtFullscreen() {
+      launchTeslaFullscreen(`https://www.youtube.com/watch?v=${currentYtVideoId}`);
+    }
+
+    function renderYouTubeVideoGrid(videos) {
+      const grid = document.getElementById('yt-video-grid');
+      grid.innerHTML = '';
+
+      videos.forEach(video => {
+        const card = document.createElement('button');
+        card.className = "text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 rounded-2xl overflow-hidden transition flex flex-col group shadow-md";
+        const timeText = video.publishedAt ? formatRelativeTime(video.publishedAt) : '';
+
+        card.innerHTML = `
+          <div class="relative aspect-video bg-slate-950 w-full overflow-hidden">
+            <img src="${video.thumb}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition"></div>
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+            <h4 class="font-bold text-xs text-slate-100 line-clamp-2 group-hover:text-red-400 transition leading-snug"></h4>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between gap-2">
+              <span class="truncate font-medium text-slate-300"></span>
+              <span class="shrink-0">${timeText}</span>
+            </div>
+          </div>
+        `;
+        // Brug textContent til titel og kanalnavn for at undgå HTML-escapes fra YouTube API
+        card.querySelector('h4').textContent = video.title;
+        card.querySelectorAll('span')[0].textContent = video.channel;
+
+        card.onclick = () => {
+          playYouTubeById(video.id, video.title, video.channel);
+          document.getElementById('view-youtube').scrollIntoView({ behavior: 'smooth' });
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function renderDefaultSampleYouTubeVideos() {
+      const samples = [
+        { id: 'jfKfPfyJRdk', title: 'lofi hip hop radio 📚 beats to relax/study to', channel: 'Lofi Girl', thumb: 'https://i.ytimg.com/vi/jfKfPfyJRdk/mqdefault.jpg', publishedAt: '' },
+        { id: '4xDzrJKXOOY', title: 'synthwave radio 🌌 beats to chill/game to', channel: 'Lofi Girl', thumb: 'https://i.ytimg.com/vi/4xDzrJKXOOY/mqdefault.jpg', publishedAt: '' },
+        { id: 'ydYDqZQpim8', title: 'Namib Desert Live Stream – Wildlife & Nature 24/7', channel: 'NamibiaCam', thumb: 'https://i.ytimg.com/vi/ydYDqZQpim8/mqdefault.jpg', publishedAt: '' },
+        { id: 'xRPjKQtRXR8', title: 'NASA Live: Earth From Space (HD)', channel: 'NASA', thumb: 'https://i.ytimg.com/vi/xRPjKQtRXR8/mqdefault.jpg', publishedAt: '' }
+      ];
+      renderYouTubeVideoGrid(samples);
+    }
+
+    // =========================================================================
+    // 4. STANDARD KANALER & DUAL-ENGINE VIDEOAFSPILLER (CANVAS TIL KØRSEL)
+    // =========================================================================
     let channels = [
       {
         name: "Mux 1080p Test Stream",
@@ -495,13 +1122,12 @@
     ];
 
     let activeChannel = channels[0];
-    let useCanvasEngine = ('VideoDecoder' in window); // Standard: Canvas-motor (virker under kørsel!)
+    let useCanvasEngine = ('VideoDecoder' in window);
     const videoEl = document.getElementById('hls-player');
     const canvasEl = document.getElementById('canvas-player');
     const canvasCtx = canvasEl.getContext('2d', { alpha: false });
     let hlsInstance = null;
 
-    // --- CANVAS / WEBCODECS HLS ENGINE (Omgår Teslas "Video begrænset til lyd" lås) ---
     let canvasSessionId = 0;
     let videoDecoder = null;
     let configuredCodec = null;
@@ -534,9 +1160,7 @@
 
     function resumeAudioContext() {
       if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().then(() => {
-          updateUnmuteButton();
-        }).catch(() => {});
+        audioCtx.resume().then(() => updateUnmuteButton()).catch(() => {});
       }
     }
 
@@ -577,7 +1201,6 @@
           const now = getMasterClockNow();
           while (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
             const item = frameQueue.shift();
-            // Spring over forældede frames hvis køen halter bagefter
             if (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
               try { item.frame.close(); } catch (_) {}
             } else {
@@ -612,7 +1235,6 @@
       return maybeProxiedUrl;
     }
 
-    // MPEG-2 Transport Stream (.ts) Demuxer -> H.264 Annex-B frames + AAC ADTS audio
     function demuxMpegTs(tsBytes) {
       let pmtPid = -1;
       let videoPid = -1;
@@ -661,7 +1283,6 @@
 
       for (let offset = 0; offset + 188 <= tsBytes.length; offset += 188) {
         if (tsBytes[offset] !== 0x47) {
-          // Find næste sync-byte
           let found = false;
           for (let s = offset + 1; s + 188 <= tsBytes.length; s++) {
             if (tsBytes[s] === 0x47 && (s + 188 === tsBytes.length || tsBytes[s + 188] === 0x47)) {
@@ -750,7 +1371,6 @@
       return { videoFrames, audioBufferBytes };
     }
 
-    // Opdeler Annex-B H.264 ES i komplette billeder (Access Units)
     function extractAnnexBFrames(esData, basePesPts, outFrames) {
       const nals = [];
       let i = 0;
@@ -863,7 +1483,6 @@
         const rawBase = unwrapProxyUrl(res.url || url);
         const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
 
-        // Hvis det er en Master Playlist (#EXT-X-STREAM-INF), vælg en passende variant
         if (text.includes('#EXT-X-STREAM-INF')) {
           const variants = [];
           for (let i = 0; i < lines.length; i++) {
@@ -877,7 +1496,6 @@
             }
           }
           variants.sort((a, b) => a.bw - b.bw);
-          // Vælg midterste/høje kvalitet (ikke tung 4K der overbelaster bilens CPU)
           const chosen = variants.find(v => v.bw >= 1200000 && v.bw <= 4500000) || variants[variants.length - 1];
           if (chosen) return resolveMediaPlaylistUrl(chosen.url);
         }
@@ -908,7 +1526,6 @@
               }
             }
 
-            // Ved live-streams starter vi ved de sidste 2 segmenter for lav forsinkelse
             const startIdx = (!isVod && downloadedSegments.size === 0 && segments.length > 2)
               ? segments.length - 2
               : 0;
@@ -923,7 +1540,6 @@
                 downloadedSegments.delete(firstKey);
               }
 
-              // Hold bufferen slank (maks 6 sekunders video i kø)
               while (session === canvasSessionId && frameQueue.length > 180) {
                 await new Promise(r => setTimeout(r, 200));
               }
@@ -933,7 +1549,6 @@
               const buf = new Uint8Array(await segRes.arrayBuffer());
               const { videoFrames, audioBufferBytes } = demuxMpegTs(buf);
 
-              // Dekodér og planlæg lyd først, så video-urets starttidspunkt matcher 100%
               if (audioBufferBytes.length > 0 && audioCtx) {
                 try {
                   const abCopy = audioBufferBytes.slice().buffer;
@@ -962,7 +1577,6 @@
                 } catch (_) {}
               }
 
-              // Dekodér videoframes med WebCodecs
               for (const vf of videoFrames) {
                 if (session !== canvasSessionId) return;
                 if (vf.codecString && !configuredCodec) {
@@ -1086,7 +1700,9 @@
       });
     }
 
-    // 4. M3U IPTV PARSER
+    // =========================================================================
+    // 5. M3U IPTV PARSER
+    // =========================================================================
     function openM3UModal() { document.getElementById('m3u-modal').classList.remove('hidden'); }
     function closeM3UModal() { document.getElementById('m3u-modal').classList.add('hidden'); }
 
@@ -1141,23 +1757,17 @@
       }
     }
 
-    // 5. TESLA FULDSKÆRMS-REDIRECT TRICK
+    // =========================================================================
+    // 6. TESLA FULDSKÆRMS-REDIRECT TRICK
+    // =========================================================================
     function launchTeslaFullscreen(targetUrl) {
       const redirectUrl = `https://www.youtube.com/redirect?q=${encodeURIComponent(targetUrl)}`;
       window.open(redirectUrl, '_blank');
     }
 
-    // 6. YOUTUBE EMBED
-    function loadYouTubeVideo() {
-      const input = document.getElementById('yt-input').value.trim();
-      if (!input) return;
-      let videoId = input;
-      const match = input.match(/(?:v=|\/)([0-9A-Za-z_-]{11}).*/);
-      if (match) videoId = match[1];
-      document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
-    }
-
+    // =========================================================================
     // 7. VEDVARENDE NETRADIO
+    // =========================================================================
     const radioAudio = document.getElementById('radio-audio');
     let isRadioPlaying = false;
 
@@ -1187,7 +1797,9 @@
       }
     }
 
+    // =========================================================================
     // 8. SELSKABSSPIL MED STEMMEOPLÆSNING (WEB SPEECH API)
+    // =========================================================================
     const quizQuestions = [
       { q: "En Tesla Model S kan accelerere hurtigere end en frit faldende genstand (over 1G).", a: true },
       { q: "Verdens længste biltunnel ligger i Danmark.", a: false },
@@ -1221,10 +1833,20 @@
       }, 1800);
     }
 
-    // Opstart
+    // =========================================================================
+    // OPSTART
+    // =========================================================================
     renderChannelList();
     playStream(channels[0]);
     loadQuiz();
+
+    // Hvis brugeren allerede har forbundet YouTube tidligere, gendan profil og feed
+    if (ytAccessToken) {
+      updateYouTubeProfileUI();
+      initConnectedYouTubeSession();
+    } else {
+      renderDefaultSampleYouTubeVideos();
+    }
   </script>
 </body>
 </html>
