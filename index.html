@@ -71,17 +71,13 @@
   <!-- HOVEDINDHOLD -->
   <main class="flex-1 overflow-y-auto p-5 pb-24">
 
-    <!-- =================================================================== -->
-    <!-- FANE 1: LIVE TV & IPTV                                              -->
-    <!-- =================================================================== -->
+    <!-- FANE 1: LIVE TV & IPTV -->
     <section id="view-tv" class="tab-view grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
-      <!-- Videoafspiller (Canvas-motor til kørsel + valgfri standard <video> til Park) -->
       <div class="lg:col-span-2 flex flex-col gap-4">
         <div onclick="resumeAudioContext()" class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 aspect-video shadow-2xl cursor-pointer group">
           <canvas id="canvas-player" class="w-full h-full object-contain block"></canvas>
           <video id="hls-player" controls playsinline class="hidden w-full h-full object-contain"></video>
 
-          <!-- Status / Lyd-aktivering overlay på Canvas -->
           <div id="canvas-hud" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
             <span id="render-engine-badge" class="px-3 py-1 rounded-lg bg-slate-950/80 border border-slate-700/80 text-[11px] font-bold text-emerald-400 backdrop-blur-md">
               🎨 Canvas-tilstand (Kørsel OK)
@@ -91,7 +87,6 @@
             </button>
           </div>
 
-          <!-- Slørings-overlay hvis fører-tilstand er aktiveret -->
           <div id="driver-blur-overlay" class="hidden absolute inset-0 backdrop-blur-2xl bg-slate-950/80 flex flex-col items-center justify-center text-center p-6 z-20">
             <div class="text-4xl mb-3">🛡️</div>
             <h3 class="text-xl font-bold text-white mb-1">Førertilstand aktiveret</h3>
@@ -104,7 +99,6 @@
           </div>
         </div>
 
-        <!-- Kanalinfo, Afspiller-vælger & EPG -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span id="stream-status-label" class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
@@ -121,7 +115,6 @@
           </div>
         </div>
 
-        <!-- Hurtig direkte .m3u8 stream-bar til Canvas-afspiller -->
         <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 flex gap-2">
           <input id="direct-hls-input" onkeydown="if(event.key==='Enter') playDirectHlsUrl()" type="url" placeholder="Indsæt direkte .m3u8 stream-link for at afspille i Canvas-tilstand..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-red-500" />
           <button onclick="playDirectHlsUrl()" class="px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-xs font-bold shrink-0">
@@ -130,7 +123,6 @@
         </div>
       </div>
 
-      <!-- Kanalliste -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[640px]">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-bold text-base">Kanaloversigt</h3>
@@ -140,14 +132,9 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- FANE 2: YOUTUBE (PERSONLIG PROFIL, CANVAS KØRSEL & SØGNING)          -->
-    <!-- =================================================================== -->
+    <!-- FANE 2: YOUTUBE -->
     <section id="view-youtube" class="tab-view hidden max-w-6xl mx-auto space-y-5">
-
-      <!-- Topbjælke: Søgning + YT Server + YouTube Profilstatus -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <!-- Søgefelt / direkte URL -->
         <div class="flex-1 flex gap-2">
           <input id="yt-input" onkeydown="if(event.key==='Enter') handleYouTubeSearchOrUrl()" type="text" placeholder="Søg på YouTube eller indsæt video-link..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500" />
           <button onclick="handleYouTubeSearchOrUrl()" class="touch-btn px-5 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm shrink-0">
@@ -155,12 +142,10 @@
           </button>
         </div>
 
-        <!-- Knap til YouTube Kørsels-server (Hugging Face Space) -->
         <button onclick="openYtServerModal()" id="yt-server-status-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-200 shrink-0 transition" title="Konfigurer YouTube Kørsels-server">
           <span>🚗 YT-Server</span>
         </button>
 
-        <!-- Profil-knap (Ikke forbundet vs. Forbundet) -->
         <div id="yt-profile-disconnected" class="flex items-center gap-2 shrink-0">
           <button onclick="openYtConnectModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold flex items-center gap-2 text-white transition">
             <span class="w-6 h-6 rounded-full bg-red-600 text-xs flex items-center justify-center font-black">▶</span>
@@ -180,17 +165,12 @@
         </div>
       </div>
 
-      <!-- YouTube Videoafspiller (Standard iframe ELLER Canvas til kørsel) -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <div class="lg:col-span-2 space-y-3">
           <div onclick="resumeAudioContext()" class="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl cursor-pointer">
-            <!-- Standard YouTube iframe (Park) -->
             <iframe id="yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-
-            <!-- Canvas YouTube-afspiller (Kørsel OK via Hugging Face Space) -->
             <canvas id="yt-canvas-player" class="hidden w-full h-full object-contain block"></canvas>
 
-            <!-- HUD på YouTube Canvas -->
             <div id="yt-canvas-hud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
               <span id="yt-canvas-status-badge" class="px-3 py-1 rounded-lg bg-slate-950/80 border border-emerald-500/40 text-[11px] font-bold text-emerald-400 backdrop-blur-md">
                 ⏳ Klargør YouTube Canvas...
@@ -200,7 +180,6 @@
               </button>
             </div>
 
-            <!-- Sløring hvis førertilstand er aktiv -->
             <div id="yt-driver-blur" class="hidden absolute inset-0 backdrop-blur-2xl bg-slate-950/85 flex flex-col items-center justify-center text-center p-6 z-20">
               <div class="text-4xl mb-2">🛡️</div>
               <h3 class="text-lg font-bold text-white">Førertilstand aktiveret</h3>
@@ -225,7 +204,6 @@
           </div>
         </div>
 
-        <!-- Hurtig info / Guide boks når man ikke er logget ind -->
         <div id="yt-onboarding-card" class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-lg">✨</div>
@@ -244,7 +222,6 @@
           </button>
         </div>
 
-        <!-- Kanal-genveje når man ER logget ind -->
         <div id="yt-subs-sidebar" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[380px]">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-bold text-sm">Dine Abonnementer</h3>
@@ -254,7 +231,6 @@
         </div>
       </div>
 
-      <!-- Feed-kategori faner -->
       <div class="space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
           <div class="flex items-center gap-2 overflow-x-auto">
@@ -273,17 +249,12 @@
           </button>
         </div>
 
-        <!-- Status / fejlbesked til YouTube feed -->
         <div id="yt-feed-status" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-300"></div>
-
-        <!-- Video-grid (Forslag, abonnementer, søgeresultater) -->
         <div id="yt-video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- FANE 3: APPS & TESLA FULDSKÆRMS-LAUNCHER                            -->
-    <!-- =================================================================== -->
+    <!-- FANE 3: APPS -->
     <section id="view-apps" class="tab-view hidden max-w-5xl mx-auto space-y-6">
       <div class="bg-gradient-to-r from-red-950/60 to-slate-900 border border-red-800/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -317,9 +288,7 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- FANE 4: SELSKABSSPIL (MED STEMMEOPLÆSNING TIL KØRSEL)               -->
-    <!-- =================================================================== -->
+    <!-- FANE 4: SELSKABSSPIL -->
     <section id="view-games" class="tab-view hidden max-w-3xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
         <div class="flex items-center justify-between gap-4">
@@ -349,9 +318,7 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- FANE 5: QR-PARRING MED MOBIL                                        -->
-    <!-- =================================================================== -->
+    <!-- FANE 5: QR-PARRING -->
     <section id="view-pair" class="tab-view hidden max-w-2xl mx-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
         <h2 class="text-2xl font-bold">Forbind din telefon til bilen</h2>
@@ -372,7 +339,7 @@
 
   </main>
 
-  <!-- VEDVARENDE NETRADIO-BJÆLKE I BUNDEN -->
+  <!-- VEDVARENDE NETRADIO -->
   <footer class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-6 py-3 flex items-center justify-between gap-4 z-30">
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-lg shrink-0">
@@ -397,7 +364,7 @@
     <audio id="radio-audio" preload="none"></audio>
   </footer>
 
-  <!-- MODAL TIL YOUTUBE KØRSELS-SERVER (HUGGING FACE SPACE) -->
+  <!-- MODAL TIL YOUTUBE KØRSELS-SERVER -->
   <div id="yt-server-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between">
@@ -488,9 +455,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MOBIL-FJERNBETJENING (Viser sig når QR-koden scannes på telefonen)     -->
-  <!-- ===================================================================== -->
+  <!-- MOBIL-FJERNBETJENING -->
   <div id="mobile-remote-view" class="hidden fixed inset-0 bg-slate-950 text-slate-100 z-50 overflow-y-auto p-6">
     <div class="max-w-md mx-auto space-y-5">
       <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
@@ -501,7 +466,6 @@
         </div>
       </div>
 
-      <!-- 1. YouTube Profil Login direkte fra mobilen -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex items-center gap-2">
           <span class="w-6 h-6 rounded-md bg-red-600 flex items-center justify-center text-xs font-black">▶</span>
@@ -519,7 +483,6 @@
         </button>
       </div>
 
-      <!-- 2. Send Server-URL'er, IPTV & YouTube video -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <div>
           <label class="text-xs font-bold text-slate-300 block mb-1">Proxy URL (Deno / Cloudflare)</label>
@@ -550,9 +513,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 0. NAVIGATION & FØRERTILSTAND
-    // =========================================================================
     let isDriverMode = false;
 
     function switchTab(tabName) {
@@ -590,9 +550,6 @@
       }
     }
 
-    // =========================================================================
-    // 1. WORKER / YT-SERVER KONFIGURATION & MOBIL-FJERNBETJENING
-    // =========================================================================
     let workerBaseUrl = (localStorage.getItem('carcast_worker_url') || '').replace(/\/$/, '');
     let ytStreamServerUrl = (localStorage.getItem('carcast_yt_stream_server') || '').replace(/\/$/, '');
     let useYtCanvasMode = Boolean(ytStreamServerUrl && ('VideoDecoder' in window));
@@ -639,11 +596,7 @@
     function saveYtServerUrl() {
       ytStreamServerUrl = document.getElementById('yt-server-url-input').value.trim().replace(/\/$/, '');
       localStorage.setItem('carcast_yt_stream_server', ytStreamServerUrl);
-      if (ytStreamServerUrl && ('VideoDecoder' in window)) {
-        useYtCanvasMode = true;
-      } else {
-        useYtCanvasMode = false;
-      }
+      useYtCanvasMode = Boolean(ytStreamServerUrl && ('VideoDecoder' in window));
       updateYtServerButtonStatus();
       closeYtServerModal();
       playYouTubeById(currentYtVideoId, document.getElementById('yt-now-playing-title').textContent, document.getElementById('yt-now-playing-channel').textContent);
@@ -721,9 +674,6 @@
       }
     }
 
-    // =========================================================================
-    // 2. ENHEDSKODE & QR-PARRING
-    // =========================================================================
     let deviceCode = localStorage.getItem('carcast_device_code');
     if (!deviceCode) {
       deviceCode = 'TESLA-' + Math.floor(1000 + Math.random() * 9000);
@@ -789,9 +739,6 @@
       }, 3000);
     }
 
-    // =========================================================================
-    // 3. YOUTUBE PROFIL-FORBINDELSE, PERSONLIGT FEED & CANVAS AFSPILLER
-    // =========================================================================
     let ytClientId = localStorage.getItem('carcast_yt_client_id') || '';
     let ytAccessToken = localStorage.getItem('carcast_yt_access_token') || '';
     let ytProfile = null;
@@ -1261,9 +1208,6 @@
       renderYouTubeVideoGrid(samples);
     }
 
-    // =========================================================================
-    // 4. STANDARD KANALER & DELT CANVAS-VIDEOAFSPILLER (LIVE TV + YOUTUBE)
-    // =========================================================================
     let channels = [
       {
         name: "Mux 1080p Test Stream",
@@ -1565,7 +1509,6 @@
         aOff += a.length;
       }
 
-      // Sørg for at ADTS lydbufferen starter ved et gyldigt 0xFFF syncword
       let adtsStart = 0;
       while (adtsStart + 1 < rawAudio.length) {
         if (rawAudio[adtsStart] === 0xFF && (rawAudio[adtsStart + 1] & 0xF0) === 0xF0) {
@@ -1662,7 +1605,6 @@
       activeStatusElement = statusEl;
       activeIsYouTube = isYouTubeStream;
 
-      // Ryd lærredet ved nyt videostart
       activeCanvasCtx.fillStyle = '#000000';
       activeCanvasCtx.fillRect(0, 0, targetCanvas.width || 640, targetCanvas.height || 360);
 
@@ -1671,7 +1613,7 @@
       startRenderLoop();
 
       statusEl.textContent = isYouTubeStream
-        ? "⏳ Klargør YouTube-video på server (ca. 3-5 sek)..."
+        ? "⏳ Klargør YouTube-video på server (ca. 3-8 sek)..."
         : "⏳ Forbinder Canvas-afspiller...";
 
       videoDecoder = new VideoDecoder({
@@ -1702,7 +1644,7 @@
         const res = await fetch(wrapWithProxy(url, isYouTubeStream));
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status} ${errText.slice(0, 60)}`);
+          throw new Error(`HTTP ${res.status} ${errText.slice(0, 90)}`);
         }
         const text = await res.text();
         const rawBase = unwrapProxyUrl(res.url || url);
@@ -1929,9 +1871,6 @@
       });
     }
 
-    // =========================================================================
-    // 5. M3U IPTV PARSER
-    // =========================================================================
     function openM3UModal() { document.getElementById('m3u-modal').classList.remove('hidden'); }
     function closeM3UModal() { document.getElementById('m3u-modal').classList.add('hidden'); }
 
@@ -1986,17 +1925,11 @@
       }
     }
 
-    // =========================================================================
-    // 6. TESLA FULDSKÆRMS-REDIRECT
-    // =========================================================================
     function launchTeslaFullscreen(targetUrl) {
       const redirectUrl = `https://www.youtube.com/redirect?q=${encodeURIComponent(targetUrl)}`;
       window.open(redirectUrl, '_blank');
     }
 
-    // =========================================================================
-    // 7. VEDVARENDE NETRADIO
-    // =========================================================================
     const radioAudio = document.getElementById('radio-audio');
     let isRadioPlaying = false;
 
@@ -2026,9 +1959,6 @@
       }
     }
 
-    // =========================================================================
-    // 8. SELSKABSSPIL MED STEMMEOPLÆSNING (WEB SPEECH API)
-    // =========================================================================
     const quizQuestions = [
       { q: "En Tesla Model S kan accelerere hurtigere end en frit faldende genstand (over 1G).", a: true },
       { q: "Verdens længste biltunnel ligger i Danmark.", a: false },
@@ -2062,9 +1992,6 @@
       }, 1800);
     }
 
-    // =========================================================================
-    // OPSTART
-    // =========================================================================
     renderChannelList();
     playStream(channels[0]);
     loadQuiz();
