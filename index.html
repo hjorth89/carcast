@@ -1720,6 +1720,15 @@
       return rawPts + ptsWrapOffset;
     }
 
+    function insertFrameSortedByPts(item) {
+      // Sorter efter ptsSec så B-frames (som dekodes ude af rækkefølge) vises i korrekt rækkefølge uden mikro-hak
+      let idx = frameQueue.length;
+      while (idx > 0 && frameQueue[idx - 1].ptsSec > item.ptsSec) {
+        idx--;
+      }
+      frameQueue.splice(idx, 0, item);
+    }
+
     function stopCanvasEngine() {
       canvasSessionId++;
       isCanvasPaused = false;
@@ -1764,14 +1773,17 @@
       renderLoopRunning = true;
 
       function tick() {
-        if (!isCanvasPaused && frameQueue.length > 0 && activeCanvasTarget && activeCanvasCtx) {
+        if (!isCanvasPaused && frameQueue.length > 0 && activeCanvasTarget && activeCanvasCtx && basePts !== null && baseClockTime !== null) {
           const now = getMasterClockNow();
-          while (frameQueue.length > 2 && frameQueue[1].playTime <= now) {
+          const getFramePlayTime = (item) => baseClockTime + (item.ptsSec - basePts);
+
+          // Drop kun meget forsinkede frames (> 80ms bagud) for at undgå unødig billedhakken
+          while (frameQueue.length > 2 && getFramePlayTime(frameQueue[1]) <= now - 0.08) {
             const stale = frameQueue.shift();
             try { stale.frame.close(); } catch (_) {}
           }
 
-          if (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
+          if (frameQueue.length > 0 && getFramePlayTime(frameQueue[0]) <= now) {
             const item = frameQueue.shift();
             if (activeCanvasTarget.width !== item.frame.displayWidth || activeCanvasTarget.height !== item.frame.displayHeight) {
               activeCanvasTarget.width = item.frame.displayWidth;
@@ -1823,7 +1835,7 @@
 
       let currentVideoPes = [];
       let currentAudioPes = [];
-      const videoFrames = [];
+      const videoPesPackets = [];
       const audioChunks = [];
       let firstAudioPts = null;
 
@@ -1862,7 +1874,7 @@
           }
           audioChunks.push(esData);
         } else {
-          extractAnnexBFrames(esData, pts, videoFrames);
+          videoPesPackets.push({ esData, pts });
         }
       }
 
@@ -1944,6 +1956,13 @@
       flushPes(currentVideoPes, true);
       flushPes(currentAudioPes, false);
 
+      const videoFrames = [];
+      for (let pIdx = 0; pIdx < videoPesPackets.length; pIdx++) {
+        const pkt = videoPesPackets[pIdx];
+        const nextPts = (pIdx + 1 < videoPesPackets.length) ? videoPesPackets[pIdx + 1].pts : null;
+        extractAnnexBFrames(pkt.esData, pkt.pts, nextPts, videoFrames);
+      }
+
       let audioLen = 0;
       for (const a of audioChunks) audioLen += a.length;
       const rawAudio = new Uint8Array(audioLen);
@@ -1965,7 +1984,7 @@
       return { videoFrames, audioBufferBytes, firstAudioPts };
     }
 
-    function extractAnnexBFrames(esData, basePesPts, outFrames) {
+    function extractAnnexBFrames(esData, basePesPts, nextPesPts, outFrames) {
       const nals = [];
       let i = 0;
       let nalStart = -1;
@@ -1990,11 +2009,11 @@
         nals.push(esData.subarray(nalStart));
       }
 
+      const pesFrames = [];
       let currentNals = [];
       let hasVcl = false;
       let isKey = false;
       let codecString = null;
-      let frameIdxInPes = 0;
 
       function commitFrame() {
         if (!hasVcl || currentNals.length === 0) return;
@@ -2007,9 +2026,7 @@
           data.set(n, p + 4);
           p += 4 + n.length;
         }
-        const pts = (basePesPts !== null) ? (basePesPts + frameIdxInPes * (1 / 30)) : null;
-        outFrames.push({ data, isKey, pts, codecString });
-        frameIdxInPes++;
+        pesFrames.push({ data, isKey, codecString });
         currentNals = [];
         hasVcl = false;
         isKey = false;
@@ -2040,6 +2057,23 @@
         if (nalType === 5) isKey = true;
       }
       commitFrame();
+
+      const count = pesFrames.length;
+      if (count === 0) return;
+
+      let step = 1 / 30;
+      if (basePesPts !== null && nextPesPts !== null && nextPesPts > basePesPts) {
+        const delta = nextPesPts - basePesPts;
+        if (delta > 0.005 && delta < 5.0) {
+          step = delta / count;
+        }
+      }
+
+      for (let idx = 0; idx < count; idx++) {
+        const f = pesFrames[idx];
+        const pts = (basePesPts !== null) ? (basePesPts + idx * step) : null;
+        outFrames.push({ data: f.data, isKey: f.isKey, pts, codecString: f.codecString });
+      }
     }
 
     async function playWithCanvasEngine(streamUrl, targetCanvas = tvCanvasEl, statusEl = document.getElementById('stream-status-label'), isYouTubeStream = false, startAtSec = 0) {
@@ -2091,8 +2125,7 @@
             baseClockTime = getMasterClockNow() + 0.45;
             syncAnchorSet = true;
           }
-          const playTime = baseClockTime + (ptsSec - basePts);
-          frameQueue.push({ frame, playTime, ptsSec });
+          insertFrameSortedByPts({ frame, ptsSec });
         },
         error: (err) => {
           console.warn("WebCodecs VideoDecoder fejl:", err);
@@ -2267,7 +2300,6 @@
 
                   let targetAudioStart;
                   if (nextAudioScheduleTime > 0) {
-                    // Hold lyden 100% sammenhængende efter første lydklip, så den aldrig kan hoppe tilbage til start
                     targetAudioStart = nextAudioScheduleTime;
                   } else if (syncAnchorSet && firstAudioPts !== null && basePts !== null && baseClockTime !== null) {
                     targetAudioStart = baseClockTime + (firstAudioPts - basePts);
@@ -2278,6 +2310,14 @@
                   const nowAudio = audioCtx.currentTime;
                   if (targetAudioStart < nowAudio + 0.02) {
                     targetAudioStart = nowAudio + 0.08;
+                  }
+
+                  // Lås video-klokken til lydens faktiske afspilningstidspunkt for dette segment,
+                  // så lyd og billede aldrig driver fra hinanden efter 2-3 minutter
+                  if (firstAudioPts !== null) {
+                    basePts = firstAudioPts;
+                    baseClockTime = targetAudioStart;
+                    syncAnchorSet = true;
                   }
 
                   const src = audioCtx.createBufferSource();
