@@ -635,7 +635,6 @@
     let pausedYtForTabSwitch = false;
 
     function deactivateInactiveTabs(nextTab) {
-      // Stop kun de medie-faner der ikke er den aktive fane eller rejseguiden
       if (nextTab !== 'tv') {
         if (hlsInstance || useCanvasEngine) {
           pausedTvForTabSwitch = true;
@@ -1433,6 +1432,7 @@
     let awaitingKeyFrame = true;
     let frameQueue = [];
     let activeAudioSources = [];
+    let sessionGainNode = null;
     let audioCtx = null;
     let basePts = null;
     let baseClockTime = null;
@@ -1441,6 +1441,8 @@
     let drawnFramesCount = 0;
     let activeStatusElement = null;
     let activeIsYouTube = false;
+    let syncAnchorSet = false;
+    let lastDecodedPts = null;
 
     function playDirectHlsUrl() {
       const input = document.getElementById('direct-hls-input');
@@ -1496,6 +1498,13 @@
 
     function stopCanvasEngine() {
       canvasSessionId++;
+      if (sessionGainNode) {
+        try {
+          sessionGainNode.gain.setValueAtTime(0, audioCtx ? audioCtx.currentTime : 0);
+          sessionGainNode.disconnect();
+        } catch (_) {}
+        sessionGainNode = null;
+      }
       if (videoDecoder) {
         try { videoDecoder.close(); } catch (_) {}
         videoDecoder = null;
@@ -1503,13 +1512,19 @@
       configuredCodec = null;
       awaitingKeyFrame = true;
       drawnFramesCount = 0;
+      syncAnchorSet = false;
+      lastDecodedPts = null;
       while (frameQueue.length > 0) {
         const item = frameQueue.shift();
         try { item.frame.close(); } catch (_) {}
       }
       while (activeAudioSources.length > 0) {
         const src = activeAudioSources.pop();
-        try { src.stop(); } catch (_) {}
+        try {
+          src.onended = null;
+          src.stop(0);
+          src.disconnect();
+        } catch (_) {}
       }
       basePts = null;
       baseClockTime = null;
@@ -1523,24 +1538,26 @@
       function tick() {
         if (frameQueue.length > 0 && activeCanvasTarget && activeCanvasCtx) {
           const now = getMasterClockNow();
-          while (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
+          // Hvis video er kommet mere end 1.2s bagud i forhold til lyden, spring gamle frames over til nærmeste frame
+          while (frameQueue.length > 2 && frameQueue[1].playTime <= now) {
+            const stale = frameQueue.shift();
+            try { stale.frame.close(); } catch (_) {}
+          }
+
+          if (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
             const item = frameQueue.shift();
-            if (frameQueue.length > 0 && frameQueue[0].playTime <= now) {
-              try { item.frame.close(); } catch (_) {}
-            } else {
-              if (activeCanvasTarget.width !== item.frame.displayWidth || activeCanvasTarget.height !== item.frame.displayHeight) {
-                activeCanvasTarget.width = item.frame.displayWidth;
-                activeCanvasTarget.height = item.frame.displayHeight;
-              }
-              activeCanvasCtx.drawImage(item.frame, 0, 0);
-              drawnFramesCount++;
-              if (drawnFramesCount === 1 && activeStatusElement) {
-                activeStatusElement.textContent = activeIsYouTube
-                  ? `🎨 YouTube Canvas (${item.frame.displayWidth}×${item.frame.displayHeight})`
-                  : `Lige nu • Canvas Stream (${item.frame.displayWidth}×${item.frame.displayHeight})`;
-              }
-              try { item.frame.close(); } catch (_) {}
+            if (activeCanvasTarget.width !== item.frame.displayWidth || activeCanvasTarget.height !== item.frame.displayHeight) {
+              activeCanvasTarget.width = item.frame.displayWidth;
+              activeCanvasTarget.height = item.frame.displayHeight;
             }
+            activeCanvasCtx.drawImage(item.frame, 0, 0);
+            drawnFramesCount++;
+            if (drawnFramesCount === 1 && activeStatusElement) {
+              activeStatusElement.textContent = activeIsYouTube
+                ? `🎨 YouTube Canvas (${item.frame.displayWidth}×${item.frame.displayHeight})`
+                : `Lige nu • Canvas Stream (${item.frame.displayWidth}×${item.frame.displayHeight})`;
+            }
+            try { item.frame.close(); } catch (_) {}
           }
         }
         requestAnimationFrame(tick);
@@ -1575,6 +1592,7 @@
       let currentAudioPes = [];
       const videoFrames = [];
       const audioChunks = [];
+      let firstAudioPts = null;
 
       function flushPes(chunks, isVideo) {
         if (chunks.length === 0) return;
@@ -1606,6 +1624,9 @@
         const esData = pes.subarray(esStart);
 
         if (!isVideo) {
+          if (firstAudioPts === null && pts !== null) {
+            firstAudioPts = pts;
+          }
           audioChunks.push(esData);
         } else {
           extractAnnexBFrames(esData, pts, videoFrames);
@@ -1708,7 +1729,7 @@
       }
       const audioBufferBytes = adtsStart > 0 ? rawAudio.subarray(adtsStart) : rawAudio;
 
-      return { videoFrames, audioBufferBytes };
+      return { videoFrames, audioBufferBytes, firstAudioPts };
     }
 
     function extractAnnexBFrames(esData, basePesPts, outFrames) {
@@ -1800,6 +1821,11 @@
 
       const session = canvasSessionId;
       ensureAudioContext();
+      const myGainNode = audioCtx.createGain();
+      myGainNode.gain.setValueAtTime(1.0, audioCtx.currentTime);
+      myGainNode.connect(audioCtx.destination);
+      sessionGainNode = myGainNode;
+
       startRenderLoop();
 
       statusEl.textContent = isYouTubeStream
@@ -1813,9 +1839,10 @@
             return;
           }
           const ptsSec = frame.timestamp / 1_000_000;
-          if (basePts === null) {
+          if (!syncAnchorSet || basePts === null || baseClockTime === null) {
             basePts = ptsSec;
-            baseClockTime = getMasterClockNow() + 0.12;
+            baseClockTime = getMasterClockNow() + 0.45;
+            syncAnchorSet = true;
           }
           const playTime = baseClockTime + (ptsSec - basePts);
           frameQueue.push({ frame, playTime });
@@ -1831,6 +1858,7 @@
       const downloadedSegments = new Set();
 
       async function resolveMediaPlaylistUrl(url) {
+        if (session !== canvasSessionId) return null;
         const res = await fetch(wrapWithProxy(url, isYouTubeStream));
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
@@ -1867,6 +1895,7 @@
             initialText = null;
             if (!text) {
               const res = await fetch(wrapWithProxy(mediaUrl, isYouTubeStream));
+              if (session !== canvasSessionId) return;
               text = await res.text();
             }
 
@@ -1897,43 +1926,66 @@
                 downloadedSegments.delete(firstKey);
               }
 
-              while (session === canvasSessionId && frameQueue.length > 180) {
-                await new Promise(r => setTimeout(r, 200));
+              while (session === canvasSessionId && frameQueue.length > 150) {
+                await new Promise(r => setTimeout(r, 150));
               }
+              if (session !== canvasSessionId) return;
 
               const segRes = await fetch(wrapWithProxy(segUrl, isYouTubeStream));
+              if (session !== canvasSessionId) return;
               if (!segRes.ok) continue;
               const buf = new Uint8Array(await segRes.arrayBuffer());
-              const { videoFrames, audioBufferBytes } = demuxMpegTs(buf);
+              if (session !== canvasSessionId) return;
+
+              const { videoFrames, audioBufferBytes, firstAudioPts } = demuxMpegTs(buf);
 
               if (drawnFramesCount === 0) {
                 statusEl.textContent = `📦 Indlæser stream (${videoFrames.length} frames)...`;
               }
 
-              if (audioBufferBytes.length > 0 && audioCtx) {
+              // Fastlås fælles synk-anker mellem video-PTS og lyd-PTS ved første segment
+              const firstVideoPts = videoFrames.find(f => f.pts !== null)?.pts ?? null;
+              const anchorPts = firstAudioPts !== null ? firstAudioPts : firstVideoPts;
+              if (!syncAnchorSet && anchorPts !== null) {
+                basePts = anchorPts;
+                baseClockTime = getMasterClockNow() + 0.45;
+                syncAnchorSet = true;
+              }
+
+              if (audioBufferBytes.length > 0 && audioCtx && session === canvasSessionId) {
                 try {
                   const abCopy = audioBufferBytes.slice().buffer;
                   const decodedAudio = await audioCtx.decodeAudioData(abCopy);
                   if (session !== canvasSessionId) return;
 
-                  if (basePts === null && videoFrames.length > 0 && videoFrames[0].pts !== null) {
-                    basePts = videoFrames[0].pts;
-                    baseClockTime = getMasterClockNow() + 0.12;
+                  let targetAudioStart;
+                  if (syncAnchorSet && firstAudioPts !== null && basePts !== null && baseClockTime !== null) {
+                    targetAudioStart = baseClockTime + (firstAudioPts - basePts);
+                    // Hvis vi allerede har planlagt lyd frem til et næsten identisk tidspunkt (inden for 60ms), kæd dem glat sammen uden klik
+                    if (nextAudioScheduleTime > 0 && Math.abs(nextAudioScheduleTime - targetAudioStart) < 0.06) {
+                      targetAudioStart = nextAudioScheduleTime;
+                    }
+                  } else {
+                    targetAudioStart = Math.max(nextAudioScheduleTime, baseClockTime || (getMasterClockNow() + 0.45));
                   }
-                  if (nextAudioScheduleTime < getMasterClockNow()) {
-                    nextAudioScheduleTime = baseClockTime || (getMasterClockNow() + 0.12);
+
+                  const nowAudio = audioCtx.currentTime;
+                  if (targetAudioStart < nowAudio + 0.02) {
+                    const shift = (nowAudio + 0.12) - targetAudioStart;
+                    if (baseClockTime !== null) baseClockTime += shift;
+                    targetAudioStart = nowAudio + 0.12;
                   }
 
                   const src = audioCtx.createBufferSource();
                   src.buffer = decodedAudio;
-                  src.connect(audioCtx.destination);
-                  src.start(nextAudioScheduleTime);
+                  src.connect(myGainNode);
+                  src.start(targetAudioStart);
                   activeAudioSources.push(src);
                   src.onended = () => {
                     const idx = activeAudioSources.indexOf(src);
                     if (idx !== -1) activeAudioSources.splice(idx, 1);
                   };
-                  nextAudioScheduleTime += decodedAudio.duration;
+                  nextAudioScheduleTime = targetAudioStart + decodedAudio.duration;
                   updateUnmuteButtons();
                 } catch (audioErr) {
                   console.warn("Lyd-dekodning sprunget over:", audioErr);
@@ -1955,7 +2007,13 @@
                   awaitingKeyFrame = false;
                 }
 
-                const tsMicro = Math.round((vf.pts || 0) * 1_000_000);
+                let ptsSec = vf.pts;
+                if (ptsSec === null) {
+                  ptsSec = lastDecodedPts !== null ? lastDecodedPts + (1 / 30) : (basePts || 0);
+                }
+                lastDecodedPts = ptsSec;
+
+                const tsMicro = Math.round(ptsSec * 1_000_000);
                 try {
                   videoDecoder.decode(new EncodedVideoChunk({
                     type: vf.isKey ? 'key' : 'delta',
@@ -1969,23 +2027,26 @@
             }
 
             if (isVod) break;
-            await new Promise(r => setTimeout(r, Math.max(1200, targetDuration * 500)));
+            await new Promise(r => setTimeout(r, Math.max(900, targetDuration * 450)));
           } catch (err) {
+            if (session !== canvasSessionId) return;
             console.error("Canvas HLS loop fejl:", err);
-            await new Promise(r => setTimeout(r, 2500));
+            await new Promise(r => setTimeout(r, 2000));
           }
         }
       }
 
       try {
-        const { mediaUrl, playlistText } = await resolveMediaPlaylistUrl(streamUrl);
-        if (session === canvasSessionId) {
-          processMediaPlaylist(mediaUrl, playlistText);
+        const resolved = await resolveMediaPlaylistUrl(streamUrl);
+        if (resolved && session === canvasSessionId) {
+          processMediaPlaylist(resolved.mediaUrl, resolved.playlistText);
         }
       } catch (err) {
-        statusEl.textContent = isYouTubeStream
-          ? `⚠️ YT-Server fejl: ${err.message}`
-          : "⚠️ Fejl ved indlæsning – prøv 'Skift afspiller'";
+        if (session === canvasSessionId) {
+          statusEl.textContent = isYouTubeStream
+            ? `⚠️ YT-Server fejl: ${err.message}`
+            : "⚠️ Fejl ved indlæsning – prøv 'Skift afspiller'";
+        }
       }
     }
 
