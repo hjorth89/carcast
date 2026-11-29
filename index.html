@@ -2122,7 +2122,7 @@
           }
           if (!syncAnchorSet || basePts === null || baseClockTime === null) {
             basePts = ptsSec;
-            baseClockTime = getMasterClockNow() + 0.45;
+            baseClockTime = getMasterClockNow() + 1.4;
             syncAnchorSet = true;
           }
           insertFrameSortedByPts({ frame, ptsSec });
@@ -2138,6 +2138,19 @@
       const processedSegmentUrls = new Set();
       let nextVodIndex = 0;
       let initialSeekApplied = false;
+      const prefetchedBuffers = new Map();
+
+      function prefetchSegment(segUrl) {
+        if (!segUrl || prefetchedBuffers.has(segUrl)) return;
+        const p = fetch(wrapWithProxy(segUrl, isYouTubeStream))
+          .then(res => (res.ok ? res.arrayBuffer() : null))
+          .catch(() => null);
+        prefetchedBuffers.set(segUrl, p);
+        if (prefetchedBuffers.size > 6) {
+          const oldest = prefetchedBuffers.keys().next().value;
+          prefetchedBuffers.delete(oldest);
+        }
+      }
 
       async function resolveMediaPlaylistUrl(url) {
         if (session !== canvasSessionId) return null;
@@ -2255,17 +2268,29 @@
               // Vent så hverken frameQueue eller GPU-dekoderen overfyldes ved lange videoer
               while (
                 session === canvasSessionId &&
-                (frameQueue.length > 90 || (videoDecoder && videoDecoder.state === 'configured' && videoDecoder.decodeQueueSize > 24))
+                (frameQueue.length > 135 || (videoDecoder && videoDecoder.state === 'configured' && videoDecoder.decodeQueueSize > 30))
               ) {
-                await new Promise(r => setTimeout(r, 120));
+                await new Promise(r => setTimeout(r, 100));
               }
               if (session !== canvasSessionId) return;
 
-              const segRes = await fetch(wrapWithProxy(segUrl, isYouTubeStream));
-              if (session !== canvasSessionId) return;
-              if (!segRes.ok) continue;
-              const buf = new Uint8Array(await segRes.arrayBuffer());
-              if (session !== canvasSessionId) return;
+              // Forudhent de næste 2 segmenter parallelt, så netværksventetid ikke giver 0.4s mikro-stop
+              if (i + 1 < segmentEntries.length) prefetchSegment(segmentEntries[i + 1].url);
+              if (i + 2 < segmentEntries.length) prefetchSegment(segmentEntries[i + 2].url);
+
+              let arrayBuf = null;
+              if (prefetchedBuffers.has(segUrl)) {
+                arrayBuf = await prefetchedBuffers.get(segUrl);
+                prefetchedBuffers.delete(segUrl);
+              }
+              if (!arrayBuf) {
+                const segRes = await fetch(wrapWithProxy(segUrl, isYouTubeStream));
+                if (session !== canvasSessionId) return;
+                if (!segRes.ok) continue;
+                arrayBuf = await segRes.arrayBuffer();
+              }
+              if (session !== canvasSessionId || !arrayBuf) continue;
+              const buf = new Uint8Array(arrayBuf);
 
               const { videoFrames, audioBufferBytes, firstAudioPts: rawFirstAudioPts } = demuxMpegTs(buf);
               const firstAudioPts = normalizeContinuousPts(rawFirstAudioPts);
@@ -2288,7 +2313,7 @@
               }
               if (!syncAnchorSet && anchorPts !== null) {
                 basePts = anchorPts;
-                baseClockTime = getMasterClockNow() + 0.45;
+                baseClockTime = getMasterClockNow() + 1.4;
                 syncAnchorSet = true;
               }
 
@@ -2304,20 +2329,25 @@
                   } else if (syncAnchorSet && firstAudioPts !== null && basePts !== null && baseClockTime !== null) {
                     targetAudioStart = baseClockTime + (firstAudioPts - basePts);
                   } else {
-                    targetAudioStart = baseClockTime || (getMasterClockNow() + 0.45);
+                    targetAudioStart = baseClockTime || (getMasterClockNow() + 1.4);
                   }
 
                   const nowAudio = audioCtx.currentTime;
-                  if (targetAudioStart < nowAudio + 0.02) {
-                    targetAudioStart = nowAudio + 0.08;
-                  }
-
-                  // Lås video-klokken til lydens faktiske afspilningstidspunkt for dette segment,
-                  // så lyd og billede aldrig driver fra hinanden efter 2-3 minutter
-                  if (firstAudioPts !== null) {
-                    basePts = firstAudioPts;
-                    baseClockTime = targetAudioStart;
-                    syncAnchorSet = true;
+                  if (targetAudioStart < nowAudio + 0.03) {
+                    // Hvis bufferen kortvarigt løb tør, læg en blød 0.6s genopbygnings-buffer i stedet for gentagne mikro-stop
+                    targetAudioStart = nowAudio + 0.6;
+                    if (firstAudioPts !== null) {
+                      basePts = firstAudioPts;
+                      baseClockTime = targetAudioStart;
+                      syncAnchorSet = true;
+                    }
+                  } else if (firstAudioPts !== null && basePts !== null && baseClockTime !== null) {
+                    // Blød drift-korrektion kun hvis lyd og video har drevet mere end 90 ms fra hinanden
+                    const expectedVideoStart = baseClockTime + (firstAudioPts - basePts);
+                    const drift = targetAudioStart - expectedVideoStart;
+                    if (Math.abs(drift) > 0.09) {
+                      baseClockTime += drift * 0.5;
+                    }
                   }
 
                   const src = audioCtx.createBufferSource();
