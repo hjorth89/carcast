@@ -42,7 +42,7 @@
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none font-sans">
 
   <!-- TOP NAVIGATION -->
-  <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+  <header class="bg-slate-900/95 border-b border-slate-80 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
     <div class="flex items-center gap-2.5 shrink-0">
       <div class="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center font-black text-lg tracking-tighter shadow-lg shadow-red-600/30">
         T
@@ -456,7 +456,7 @@
             </p>
             <div id="story-speech-status" class="hidden text-xs font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2"></div>
             <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onclick="speakCurrentStory()" class="touch-btn px-4 bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 rounded-xl text-xs font-bold">
+              <button type="button" onclick="speakCurrentStory(false)" class="touch-btn px-4 bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 rounded-xl text-xs font-bold">
                 🔊 Læs fortælling højt
               </button>
               <button type="button" onclick="cycleSimulatedStop()" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold">
@@ -2503,13 +2503,13 @@
         btn.className = "w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center justify-between group";
         btn.innerHTML = `
           <div>
-            <div class="font-semibold text-sm group-hover:text-red-400 transition"></div>
-            <div class="text-xs text-slate-400"></div>
+            <div class="ch-name font-semibold text-sm group-hover:text-red-400 transition"></div>
+            <div class="ch-cat text-xs text-slate-400"></div>
           </div>
           <span class="text-xs bg-red-600/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">LIVE</span>
         `;
-        btn.querySelectorAll('div')[1].textContent = ch.name;
-        btn.querySelectorAll('div')[2].textContent = ch.category;
+        btn.querySelector('.ch-name').textContent = ch.name;
+        btn.querySelector('.ch-cat').textContent = ch.category;
         btn.onclick = () => {
           resumeAudioContext();
           playStream(ch);
@@ -2585,7 +2585,7 @@
       const select = document.getElementById('radio-select');
       if (!isRadioPlaying) {
         radioAudio.src = select.value;
-        radioAudio.play();
+        radioAudio.play().catch(() => {});
         isRadioPlaying = true;
         btn.textContent = "⏸️ Pause Radio";
         btn.classList.replace('bg-indigo-600', 'bg-rose-600');
@@ -2602,7 +2602,7 @@
       document.getElementById('radio-station-name').textContent = select.options[select.selectedIndex].text;
       if (isRadioPlaying) {
         radioAudio.src = select.value;
-        radioAudio.play();
+        radioAudio.play().catch(() => {});
       }
     }
 
@@ -2619,10 +2619,11 @@
     }
 
     function speakCurrentQuestion() {
+      stopRoadtripSpeech();
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(quizQuestions[currentQuizIdx].q + " ... Er det sandt eller falsk?");
         utterance.lang = 'da-DK';
+        window.speechSynthesis.resume();
         window.speechSynthesis.speak(utterance);
       }
     }
@@ -2702,10 +2703,12 @@
     let speechFallbackTimer = null;
     let fallbackTtsAudio = null;
     let speechSessionId = 0;
+    let speechBlockedByFallback = false;
     let lastSpokenStoryId = null;
     let lastSpokenAt = 0;
     let lastFetchedGpsCoords = null;
     let isFetchingNearbyPlaces = false;
+    let isResolvingCoords = false;
     let gpsFallbackTimer = null;
     let gpsSessionId = 0;
 
@@ -2763,7 +2766,6 @@
       }
 
       try {
-        // 1. Dansk Wikipedia Geosearch inden for 15 km (direkte + proxy-fallback)
         const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=25&format=json&origin=*`;
         let wikiData = null;
         try {
@@ -2812,7 +2814,6 @@
         console.warn('Wikipedia geosearch fejl:', err);
       }
 
-      // 2. Overpass-forespørgsel for Stop-idéer OG forladte steder / ruiner / bunkere / gravhøje (15 km)
       try {
         const overpassQuery = `[out:json][timeout:6];(
           node["amenity"="charging_station"](around:9000,${lat},${lon});
@@ -2966,7 +2967,6 @@
         }));
       }
 
-      // 3. Garanti mod tom liste hvis både Wikipedia og Overpass timede ud på mobilnet
       if (collectedStories.length === 0) {
         const regionalCatalog = [
           { id: 'reg-as', title: 'Asserbo Slotsruin & Tisvilde Hegn', category: '👻 Forladt, Ruin & Historie', isSpooky: true, lat: 56.0269, lon: 12.0194, story: 'Dybt i Tisvilde Hegn ligger de tilgroede murrester af Asserbo Slot fra 1100-tallet, som sandflugten opslugte og efterlod som en stemningsfuld ruin i skoven.' },
@@ -3068,14 +3068,14 @@
           currentStoryIdx = realIdx;
           renderActiveStory();
           renderRoadtripStoriesList();
-          speakCurrentStory();
+          speakCurrentStory(false);
         };
         row.querySelector('button').onclick = (e) => {
           e.stopPropagation();
           currentStoryIdx = realIdx;
           renderActiveStory();
           renderRoadtripStoriesList();
-          speakCurrentStory();
+          speakCurrentStory(false);
         };
         container.appendChild(row);
       });
@@ -3090,11 +3090,12 @@
       currentStoryIdx = roadtripStories.findIndex(s => s.id === nextItem.id);
       renderActiveStory();
       renderRoadtripStoriesList();
-      speakCurrentStory();
+      speakCurrentStory(false);
     }
 
     function stopRoadtripSpeech() {
       speechSessionId++;
+      speechBlockedByFallback = false;
       if (speechFallbackTimer) {
         clearTimeout(speechFallbackTimer);
         speechFallbackTimer = null;
@@ -3116,40 +3117,69 @@
       if (statusBox) statusBox.classList.add('hidden');
     }
 
+    function splitIntoSpeechChunks(text, maxLen = 185) {
+      const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+      const chunks = [];
+      let current = '';
+      for (const s of sentences) {
+        const trimmed = s.trim();
+        if (!trimmed) continue;
+        if ((current + ' ' + trimmed).trim().length <= maxLen) {
+          current = (current + ' ' + trimmed).trim();
+        } else {
+          if (current) chunks.push(current);
+          current = trimmed.slice(0, maxLen);
+        }
+      }
+      if (current) chunks.push(current);
+      return chunks.length > 0 ? chunks : [text.slice(0, maxLen)];
+    }
+
     function playCloudTtsFallback(fullText, statusBox, mySpeechSession) {
       if (mySpeechSession !== speechSessionId) return;
+      speechBlockedByFallback = true;
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
-      try {
-        const shortText = fullText.slice(0, 195);
-        const rawTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=da&client=tw-ob&q=${encodeURIComponent(shortText)}`;
-        const ttsUrl = workerBaseUrl ? wrapWithProxy(rawTtsUrl) : rawTtsUrl;
-        const audio = new Audio(ttsUrl);
-        fallbackTtsAudio = audio;
-        audio.onplay = () => {
-          if (mySpeechSession !== speechSessionId) {
-            try { audio.pause(); } catch (_) {}
-            return;
-          }
-          if (statusBox) {
-            statusBox.classList.remove('hidden');
-            statusBox.textContent = '🔊 Læser fortælling højt (dansk lydstemme)...';
-          }
-        };
-        audio.onended = () => {
-          if (mySpeechSession === speechSessionId && statusBox) {
-            statusBox.classList.add('hidden');
-          }
-        };
-        audio.onerror = () => {
-          if (mySpeechSession === speechSessionId && statusBox) {
-            statusBox.classList.remove('hidden');
-            statusBox.textContent = '📖 Læs fortællingen på skærmen (bilens browser blokerede tale-lyd).';
-          }
-        };
-        audio.play().catch(() => {});
-      } catch (_) {}
+      const chunks = splitIntoSpeechChunks(fullText, 185);
+      let chunkIndex = 0;
+
+      function playNextChunk() {
+        if (mySpeechSession !== speechSessionId) return;
+        if (chunkIndex >= chunks.length) {
+          if (statusBox) statusBox.classList.add('hidden');
+          return;
+        }
+        const chunkText = chunks[chunkIndex++];
+        try {
+          const rawTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=da&client=tw-ob&q=${encodeURIComponent(chunkText)}`;
+          const ttsUrl = workerBaseUrl ? wrapWithProxy(rawTtsUrl) : rawTtsUrl;
+          const audio = new Audio(ttsUrl);
+          fallbackTtsAudio = audio;
+          audio.onplay = () => {
+            if (mySpeechSession !== speechSessionId) {
+              try { audio.pause(); } catch (_) {}
+              return;
+            }
+            if (statusBox) {
+              statusBox.classList.remove('hidden');
+              statusBox.textContent = '🔊 Læser fortælling højt (dansk lydstemme)...';
+            }
+          };
+          audio.onended = () => {
+            playNextChunk();
+          };
+          audio.onerror = () => {
+            if (mySpeechSession === speechSessionId && statusBox) {
+              statusBox.classList.remove('hidden');
+              statusBox.textContent = '📖 Læs fortællingen på skærmen (bilens browser blokerede tale-lyd).';
+            }
+          };
+          audio.play().catch(() => {});
+        } catch (_) {}
+      }
+
+      playNextChunk();
     }
 
     function speakCurrentStory(isAutoTrigger = false) {
@@ -3157,7 +3187,7 @@
       if (!item) return;
 
       const now = Date.now();
-      if (isAutoTrigger && lastSpokenStoryId === item.id && (now - lastSpokenAt) < 15000) {
+      if (isAutoTrigger && lastSpokenStoryId === item.id && (now - lastSpokenAt) < 20000) {
         return;
       }
       lastSpokenStoryId = item.id;
@@ -3189,7 +3219,7 @@
       if (daVoice) utterance.voice = daVoice;
 
       utterance.onstart = () => {
-        if (mySpeechSession !== speechSessionId) {
+        if (mySpeechSession !== speechSessionId || speechBlockedByFallback) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
           return;
         }
@@ -3209,13 +3239,13 @@
       };
 
       utterance.onend = () => {
-        if (mySpeechSession === speechSessionId && statusBox) {
+        if (mySpeechSession === speechSessionId && !speechBlockedByFallback && statusBox) {
           statusBox.classList.add('hidden');
         }
       };
 
       utterance.onerror = () => {
-        if (!speechStarted && mySpeechSession === speechSessionId) {
+        if (!speechStarted && !speechBlockedByFallback && mySpeechSession === speechSessionId) {
           playCloudTtsFallback(fullText, statusBox, mySpeechSession);
         }
       };
@@ -3229,11 +3259,11 @@
       }
 
       speechFallbackTimer = setTimeout(() => {
-        if (!speechStarted && mySpeechSession === speechSessionId) {
+        if (!speechStarted && !speechBlockedByFallback && mySpeechSession === speechSessionId) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
           playCloudTtsFallback(fullText, statusBox, mySpeechSession);
         }
-      }, 950);
+      }, 1100);
     }
 
     function toggleAutoNarrate() {
@@ -3242,9 +3272,6 @@
       if (autoNarrateEnabled) {
         btn.textContent = 'Auto: TIL';
         btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 transition';
-        const cur = roadtripStories[currentStoryIdx];
-        if (cur) announcedStoryIds.add(cur.id);
-        speakCurrentStory(false);
       } else {
         btn.textContent = 'Auto: FRA';
         btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 transition';
@@ -3253,38 +3280,44 @@
     }
 
     async function handleResolvedCoordinates(latitude, longitude, sourceLabel = 'GPS') {
-      const statusEl = document.getElementById('roadtrip-gps-status');
-      if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 3) {
-        lastFetchedGpsCoords = { lat: latitude, lon: longitude };
-        await fetchRealNearbyPlaces(latitude, longitude);
-      }
-
-      roadtripStories.forEach(st => {
-        if (typeof st.lat === 'number' && typeof st.lon === 'number') {
-          const km = haversineKm(latitude, longitude, st.lat, st.lon);
-          st.distKm = km;
-          st.simDistance = formatDistanceKm(km);
+      if (isResolvingCoords) return;
+      isResolvingCoords = true;
+      try {
+        const statusEl = document.getElementById('roadtrip-gps-status');
+        if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 3) {
+          lastFetchedGpsCoords = { lat: latitude, lon: longitude };
+          await fetchRealNearbyPlaces(latitude, longitude);
         }
-      });
-      roadtripStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
 
-      const pool = getFilteredRoadtripStories();
-      const candidatePool = pool.length > 0 ? pool : roadtripStories;
-      const nearestItem = candidatePool[0];
-      if (!nearestItem) return;
+        roadtripStories.forEach(st => {
+          if (typeof st.lat === 'number' && typeof st.lon === 'number') {
+            const km = haversineKm(latitude, longitude, st.lat, st.lon);
+            st.distKm = km;
+            st.simDistance = formatDistanceKm(km);
+          }
+        });
+        roadtripStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
 
-      currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
-      const distLabel = nearestItem.simDistance;
+        const pool = getFilteredRoadtripStories();
+        const candidatePool = pool.length > 0 ? pool : roadtripStories;
+        const nearestItem = candidatePool[0];
+        if (!nearestItem) return;
 
-      if (statusEl) {
-        statusEl.textContent = `Aktiv (${sourceLabel}) • Nærmeste: ${nearestItem.title} (${distLabel})`;
-      }
-      renderActiveStory(distLabel);
-      renderRoadtripStoriesList();
+        currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
+        const distLabel = nearestItem.simDistance;
 
-      if (autoNarrateEnabled && (nearestItem.distKm || 999) <= 5 && !announcedStoryIds.has(nearestItem.id)) {
-        announcedStoryIds.add(nearestItem.id);
-        speakCurrentStory(true);
+        if (statusEl) {
+          statusEl.textContent = `Aktiv (${sourceLabel}) • Nærmeste: ${nearestItem.title} (${distLabel})`;
+        }
+        renderActiveStory(distLabel);
+        renderRoadtripStoriesList();
+
+        if (autoNarrateEnabled && (nearestItem.distKm || 999) <= 5 && !announcedStoryIds.has(nearestItem.id)) {
+          announcedStoryIds.add(nearestItem.id);
+          speakCurrentStory(true);
+        }
+      } finally {
+        isResolvingCoords = false;
       }
     }
 
