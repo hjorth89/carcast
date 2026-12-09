@@ -103,7 +103,7 @@
             <span id="render-engine-badge" class="px-3 py-1 rounded-lg bg-slate-950/80 border border-slate-700/80 text-[11px] font-bold text-emerald-400 backdrop-blur-md">
               🎨 Canvas-tilstand (Kørsel OK)
             </span>
-            <button id="unmute-canvas-btn" onclick="event.stopPropagation(); resumeAudioContext();" class="hidden pointer-events-auto px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg animate-bounce">
+            <button type="button" id="unmute-canvas-btn" onclick="event.stopPropagation(); resumeAudioContext();" class="hidden pointer-events-auto px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg animate-bounce">
               🔊 Tryk for lyd
             </button>
           </div>
@@ -145,7 +145,7 @@
             <p class="text-sm text-slate-300 max-w-md mb-4">
               Billedet er sløret under kørsel af hensyn til trafiksikkerheden. Lyden fortsætter i bilens højttalere.
             </p>
-            <button onclick="event.stopPropagation(); toggleDriverMode();" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">
+            <button type="button" onclick="event.stopPropagation(); toggleDriverMode();" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">
               Skift til Passager-tilstand
             </button>
           </div>
@@ -158,10 +158,10 @@
             <p id="current-channel-epg" class="text-sm text-slate-400">Næste: Direkte udsendelse • 24/7 Testkanal</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="toggleRenderEngine()" id="engine-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 text-amber-300" title="Skift mellem Canvas (virker under kørsel) og Standard video (kun i Park)">
+            <button type="button" onclick="toggleRenderEngine()" id="engine-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 text-amber-300" title="Skift mellem Canvas (virker under kørsel) og Standard video (kun i Park)">
               🔄 Skift afspiller
             </button>
-            <button onclick="openM3UModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-semibold border border-slate-700">
+            <button type="button" onclick="openM3UModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-semibold border border-slate-700">
               + Tilføj M3U / IPTV-liste
             </button>
           </div>
@@ -169,7 +169,7 @@
 
         <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 flex gap-2">
           <input id="direct-hls-input" onkeydown="if(event.key==='Enter') playDirectHlsUrl()" type="url" placeholder="Indsæt direkte .m3u8 stream-link for at afspille i Canvas-tilstand..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-red-500" />
-          <button onclick="playDirectHlsUrl()" class="px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-xs font-bold shrink-0">
+          <button type="button" onclick="playDirectHlsUrl()" class="px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-xs font-bold shrink-0">
             ▶️ Afspil i Canvas
           </button>
         </div>
@@ -189,17 +189,17 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div class="flex-1 flex gap-2">
           <input id="yt-input" onkeydown="if(event.key==='Enter') handleYouTubeSearchOrUrl()" type="text" placeholder="Søg på YouTube eller indsæt video-link..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500" />
-          <button onclick="handleYouTubeSearchOrUrl()" class="touch-btn px-5 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm shrink-0">
+          <button type="button" onclick="handleYouTubeSearchOrUrl()" class="touch-btn px-5 bg-red-600 hover:bg-red-500 rounded-xl font-semibold text-sm shrink-0">
             🔍 Søg / Afspil
           </button>
         </div>
 
-        <button onclick="openYtServerModal()" id="yt-server-status-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-200 shrink-0 transition" title="Konfigurer YouTube Kørsels-server">
+        <button type="button" onclick="openYtServerModal()" id="yt-server-status-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-200 shrink-0 transition" title="Konfigurer YouTube Kørsels-server">
           <span>🚗 YT-Server</span>
         </button>
 
         <div id="yt-profile-disconnected" class="flex items-center gap-2 shrink-0">
-          <button onclick="openYtConnectModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold flex items-center gap-2 text-white transition">
+          <button type="button" onclick="openYtConnectModal()" class="touch-btn px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold flex items-center gap-2 text-white transition">
             <span class="w-6 h-6 rounded-full bg-red-600 text-xs flex items-center justify-center font-black">▶</span>
             <span>Connect YouTube-profil</span>
           </button>
@@ -211,7 +211,7 @@
             <div id="yt-channel-name" class="text-xs font-bold text-white leading-tight">Din YouTube</div>
             <div class="text-[11px] text-emerald-400">Profil forbundet</div>
           </div>
-          <button onclick="disconnectYouTube()" class="ml-1 px-2.5 py-1.5 bg-slate-800 hover:bg-rose-900/50 text-slate-300 hover:text-rose-300 rounded-lg text-xs font-semibold transition" title="Log ud af YouTube">
+          <button type="button" onclick="disconnectYouTube()" class="ml-1 px-2.5 py-1.5 bg-slate-800 hover:bg-rose-900/50 text-slate-300 hover:text-rose-300 rounded-lg text-xs font-semibold transition" title="Log ud af YouTube">
             Log ud
           </button>
         </div>
@@ -227,7 +227,7 @@
               <span id="yt-canvas-status-badge" class="px-3 py-1 rounded-lg bg-slate-950/80 border border-emerald-500/40 text-[11px] font-bold text-emerald-400 backdrop-blur-md">
                 ⏳ Klargør YouTube Canvas...
               </span>
-              <button id="yt-unmute-canvas-btn" onclick="event.stopPropagation(); resumeAudioContext();" class="hidden pointer-events-auto px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg animate-bounce">
+              <button type="button" id="yt-unmute-canvas-btn" onclick="event.stopPropagation(); resumeAudioContext();" class="hidden pointer-events-auto px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg animate-bounce">
                 🔊 Tryk for lyd
               </button>
             </div>
@@ -267,7 +267,7 @@
               <div class="text-4xl mb-2">🛡️</div>
               <h3 class="text-lg font-bold text-white">Førertilstand aktiveret</h3>
               <p class="text-xs text-slate-300 max-w-sm mt-1 mb-3">YouTube-billedet er sløret under kørsel. Skift til Passager-tilstand øverst for at se video.</p>
-              <button onclick="event.stopPropagation(); toggleDriverMode();" class="px-4 py-2 bg-red-600 rounded-xl text-xs font-bold">Skift til Passager-tilstand</button>
+              <button type="button" onclick="event.stopPropagation(); toggleDriverMode();" class="px-4 py-2 bg-red-600 rounded-xl text-xs font-bold">Skift til Passager-tilstand</button>
             </div>
           </div>
 
@@ -277,10 +277,10 @@
               <p id="yt-now-playing-channel" class="text-xs text-slate-400 mt-0.5">Lofi Girl</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <button onclick="toggleYouTubeCanvasMode()" id="yt-mode-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-amber-300 transition">
+              <button type="button" onclick="toggleYouTubeCanvasMode()" id="yt-mode-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-amber-300 transition">
                 📺 Standard (Kun Park)
               </button>
-              <button onclick="launchCurrentYtFullscreen()" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 shrink-0">
+              <button type="button" onclick="launchCurrentYtFullscreen()" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 shrink-0">
                 ⛶ Fuldskærm (Park)
               </button>
             </div>
@@ -300,7 +300,7 @@
             <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> <span><strong>Alle dine kanaler</strong> samlet i én trykvenlig oversigt</span></li>
             <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> <span><strong>Video under kørsel</strong> når din gratis YT-Server er forbundet</span></li>
           </ul>
-          <button onclick="openYtConnectModal()" class="w-full touch-btn bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
+          <button type="button" onclick="openYtConnectModal()" class="w-full touch-btn bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
             Forbind YouTube-konto nu
           </button>
         </div>
@@ -317,17 +317,17 @@
       <div class="space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
           <div class="flex items-center gap-2 overflow-x-auto">
-            <button onclick="switchYtFeedCategory('home')" id="yt-cat-home" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-red-600 text-white transition">
+            <button type="button" onclick="switchYtFeedCategory('home')" id="yt-cat-home" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-red-600 text-white transition">
               ✨ Forslag & Dit Feed
             </button>
-            <button onclick="switchYtFeedCategory('likes')" id="yt-cat-likes" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
+            <button type="button" onclick="switchYtFeedCategory('likes')" id="yt-cat-likes" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
               👍 Likede videoer
             </button>
-            <button onclick="switchYtFeedCategory('trending')" id="yt-cat-trending" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
+            <button type="button" onclick="switchYtFeedCategory('trending')" id="yt-cat-trending" class="yt-cat-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
               🔥 Populært i Danmark
             </button>
           </div>
-          <button onclick="refreshCurrentYtFeed()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300">
+          <button type="button" onclick="refreshCurrentYtFeed()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300">
             🔄 Opdater feed
           </button>
         </div>
@@ -346,25 +346,25 @@
             Når bilen holder i <strong>Park (P)</strong>, åbner dette trick browseren i ægte fuldskærm uden adresselinje.
           </p>
         </div>
-        <button onclick="launchTeslaFullscreen(window.location.href)" class="touch-btn px-6 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shrink-0 shadow-lg">
+        <button type="button" onclick="launchTeslaFullscreen(window.location.href)" class="touch-btn px-6 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shrink-0 shadow-lg">
           Åbn denne app i fuldskærm
         </button>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <button onclick="launchTeslaFullscreen('https://www.netflix.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+        <button type="button" onclick="launchTeslaFullscreen('https://www.netflix.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
           <span class="text-3xl font-black text-red-600">N</span>
           <span class="font-semibold text-sm">Netflix (Park)</span>
         </button>
-        <button onclick="launchTeslaFullscreen('https://www.disneyplus.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+        <button type="button" onclick="launchTeslaFullscreen('https://www.disneyplus.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
           <span class="text-3xl font-black text-blue-400">D+</span>
           <span class="font-semibold text-sm">Disney+ (Park)</span>
         </button>
-        <button onclick="launchTeslaFullscreen('https://open.spotify.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+        <button type="button" onclick="launchTeslaFullscreen('https://open.spotify.com')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
           <span class="text-3xl font-black text-emerald-400">🎧</span>
           <span class="font-semibold text-sm">Spotify Web</span>
         </button>
-        <button onclick="launchTeslaFullscreen('https://www.dr.dk/drtv')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
+        <button type="button" onclick="launchTeslaFullscreen('https://www.dr.dk/drtv')" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 transition">
           <span class="text-3xl font-black text-cyan-400">DR</span>
           <span class="font-semibold text-sm">DRTV (Park)</span>
         </button>
@@ -379,7 +379,7 @@
             <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Vej-tilstand • Stemmeoplæsning</span>
             <h2 class="text-2xl font-bold mt-1">Bil-Quiz: Sandt eller Falsk?</h2>
           </div>
-          <button onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-sm font-semibold hover:bg-amber-500/30 shrink-0">
+          <button type="button" onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-sm font-semibold hover:bg-amber-500/30 shrink-0">
             🔊 Læs spørgsmål højt
           </button>
         </div>
@@ -389,10 +389,10 @@
         </div>
 
         <div class="grid grid-cols-2 gap-4">
-          <button onclick="answerQuiz(true)" class="touch-btn py-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-2xl font-bold text-lg">
+          <button type="button" onclick="answerQuiz(true)" class="touch-btn py-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-2xl font-bold text-lg">
             ✅ Sandt
           </button>
-          <button onclick="answerQuiz(false)" class="touch-btn py-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 rounded-2xl font-bold text-lg">
+          <button type="button" onclick="answerQuiz(false)" class="touch-btn py-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 rounded-2xl font-bold text-lg">
             ❌ Falsk
           </button>
         </div>
@@ -412,14 +412,14 @@
               <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">GPS Lydguide • Dansk Stemme</span>
               <h2 class="text-xl font-bold mt-1">🎙️ Steder vi kører forbi</h2>
               <p id="roadtrip-gps-status" class="text-xs text-slate-400 mt-1">
-                GPS ikke aktiveret – tryk "Start GPS-guide" eller test med en rute-simuleret lokation.
+                GPS ikke aktiveret – tryk "Start GPS-guide" for at hente steder omkring bilen.
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="toggleGpsStoryGuide()" id="gps-guide-btn" class="touch-btn px-4 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-xs font-bold text-white transition">
+              <button type="button" onclick="toggleGpsStoryGuide()" id="gps-guide-btn" class="touch-btn px-4 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-xs font-bold text-white transition">
                 📍 Start GPS-guide
               </button>
-              <button onclick="stopRoadtripSpeech()" class="touch-btn px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-semibold text-slate-200" title="Stop oplæsning">
+              <button type="button" onclick="stopRoadtripSpeech()" class="touch-btn px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-semibold text-slate-200" title="Stop oplæsning">
                 ⏹️
               </button>
             </div>
@@ -430,7 +430,7 @@
               <div class="text-xs font-semibold text-slate-200">Automatisk oplæsning ved passage</div>
               <div class="text-[11px] text-slate-400">Fortæller automatisk når bilen nærmer sig et sted</div>
             </div>
-            <button onclick="toggleAutoNarrate()" id="auto-narrate-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 transition">
+            <button type="button" onclick="toggleAutoNarrate()" id="auto-narrate-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 transition">
               Auto: TIL
             </button>
           </div>
@@ -439,13 +439,13 @@
           <div id="active-story-card" class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <span id="story-category-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300">
-                Bro & Vand
+                GPS Klar
               </span>
-              <span id="story-distance-label" class="text-xs font-mono text-slate-400">Klar til rute</span>
+              <span id="story-distance-label" class="text-xs font-mono text-slate-400">Afventer GPS</span>
             </div>
-            <h3 id="story-place-title" class="text-lg font-bold text-white">Storebæltsforbindelsen</h3>
+            <h3 id="story-place-title" class="text-lg font-bold text-white">Tryk på "Start GPS-guide" for lokale steder</h3>
             <p id="story-place-text" class="text-sm text-slate-300 leading-relaxed">
-              Med sine 18 kilometer forbinder Storebæltsforbindelsen Sjælland og Fyn og rummer både en af verdens længste hængebroer for vejtrafik og en undersøisk jernbanetunnel.
+              Når GPS-guiden startes, henter CarCast automatisk rigtige lokale seværdigheder, historie og fortællinger fra dit nuværende område.
             </p>
             <div id="story-speech-status" class="hidden text-xs font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2"></div>
             <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
@@ -463,10 +463,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Udvalgte steder & historier</div>
               <div class="flex items-center gap-1.5">
-                <button onclick="filterRoadtripStories('all')" id="story-filter-all" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white transition">
+                <button type="button" onclick="filterRoadtripStories('all')" id="story-filter-all" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white transition">
                   Alle
                 </button>
-                <button onclick="filterRoadtripStories('spooky')" id="story-filter-spooky" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+                <button type="button" onclick="filterRoadtripStories('spooky')" id="story-filter-spooky" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
                   👻 Uhygge & Forladt
                 </button>
               </div>
@@ -487,19 +487,19 @@
 
           <!-- Kategori-filtre -->
           <div class="flex flex-wrap gap-2">
-            <button onclick="filterStopIdeas('all')" id="stop-filter-all" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition">
+            <button type="button" onclick="filterStopIdeas('all')" id="stop-filter-all" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition">
               Alle stop
             </button>
-            <button onclick="filterStopIdeas('charger')" id="stop-filter-charger" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+            <button type="button" onclick="filterStopIdeas('charger')" id="stop-filter-charger" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
               ⚡ Ladestationer
             </button>
-            <button onclick="filterStopIdeas('view')" id="stop-filter-view" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+            <button type="button" onclick="filterStopIdeas('view')" id="stop-filter-view" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
               🌄 Udsigtspunkter
             </button>
-            <button onclick="filterStopIdeas('playground')" id="stop-filter-playground" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+            <button type="button" onclick="filterStopIdeas('playground')" id="stop-filter-playground" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
               🛝 Legepladser
             </button>
-            <button onclick="filterStopIdeas('coffee')" id="stop-filter-coffee" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+            <button type="button" onclick="filterStopIdeas('coffee')" id="stop-filter-coffee" class="stop-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
               ☕ Kaffestop
             </button>
           </div>
@@ -566,7 +566,7 @@
         <option value="https://ice1.somafm.com/defcon-128-mp3">SomaFM: DEF CON Radio</option>
         <option value="https://ice1.somafm.com/lush-128-mp3">SomaFM: Lush</option>
       </select>
-      <button onclick="toggleRadio()" id="radio-play-btn" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold transition shrink-0">
+      <button type="button" onclick="toggleRadio()" id="radio-play-btn" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold transition shrink-0">
         ▶️ Start Radio
       </button>
     </div>
@@ -578,15 +578,15 @@
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold">🚗 YouTube Kørsels-server (Canvas Video)</h3>
-        <button onclick="closeYtServerModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+        <button type="button" onclick="closeYtServerModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed">
         Indsæt HTTPS-adressen til dit gratis <strong>Hugging Face Space</strong> (f.eks. <code class="text-emerald-300">https://hjorth89-carcast-yt.hf.space</code>), så omdannes YouTube-videoer automatisk til Canvas-video under kørsel.
       </p>
       <input id="yt-server-url-input" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-xs font-mono" placeholder="https://hjorth89-carcast-yt.hf.space" />
       <div class="flex justify-end gap-2">
-        <button onclick="closeYtServerModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Luk</button>
-        <button onclick="saveYtServerUrl()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">Gem Server URL</button>
+        <button type="button" onclick="closeYtServerModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Luk</button>
+        <button type="button" onclick="saveYtServerUrl()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">Gem Server URL</button>
       </div>
     </div>
   </div>
@@ -599,7 +599,7 @@
           <span class="w-7 h-7 rounded-lg bg-red-600 flex items-center justify-center text-xs font-black">▶</span>
           <span>Forbind din YouTube-profil</span>
         </h3>
-        <button onclick="closeYtConnectModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+        <button type="button" onclick="closeYtConnectModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
       </div>
 
       <p class="text-xs text-slate-300 leading-relaxed">
@@ -619,8 +619,8 @@
       </div>
 
       <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeYtConnectModal()" class="px-4 py-2.5 bg-slate-800 rounded-xl text-sm">Annuller</button>
-        <button onclick="startGoogleYouTubeLogin(false)" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-bold shadow-lg">
+        <button type="button" onclick="closeYtConnectModal()" class="px-4 py-2.5 bg-slate-800 rounded-xl text-sm">Annuller</button>
+        <button type="button" onclick="startGoogleYouTubeLogin(false)" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-bold shadow-lg">
           🔐 Log ind med Google
         </button>
       </div>
@@ -643,8 +643,8 @@
         <textarea id="m3u-textarea" rows="5" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono" placeholder="#EXTM3U&#10;#EXTINF:-1,Min Kanal&#10;https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"></textarea>
       </div>
       <div class="flex justify-end gap-2">
-        <button onclick="closeM3UModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Annuller</button>
-        <button onclick="handleM3UImport()" class="px-5 py-2 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">Indlæs kanaler</button>
+        <button type="button" onclick="closeM3UModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Annuller</button>
+        <button type="button" onclick="handleM3UImport()" class="px-5 py-2 bg-red-600 hover:bg-red-500 rounded-xl text-sm font-semibold">Indlæs kanaler</button>
       </div>
     </div>
   </div>
@@ -658,8 +658,8 @@
       </p>
       <input id="worker-url-input" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-xs font-mono" placeholder="https://carcast-proxy.deno.dev" />
       <div class="flex justify-end gap-2">
-        <button onclick="closeWorkerModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Luk</button>
-        <button onclick="saveWorkerUrl()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">Gem URL</button>
+        <button type="button" onclick="closeWorkerModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm">Luk</button>
+        <button type="button" onclick="saveWorkerUrl()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">Gem URL</button>
       </div>
     </div>
   </div>
@@ -687,7 +687,7 @@
           <label class="text-[11px] font-bold text-slate-300 block mb-1">Google OAuth Client ID</label>
           <input id="mobile-yt-client-id" type="text" placeholder="1234567890-abc.apps.googleusercontent.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono" />
         </div>
-        <button onclick="startGoogleYouTubeLogin(true)" class="w-full py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl font-bold text-xs text-white transition">
+        <button type="button" onclick="startGoogleYouTubeLogin(true)" class="w-full py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl font-bold text-xs text-white transition">
           🔐 Log ind med YouTube & send til bil
         </button>
       </div>
@@ -713,7 +713,7 @@
           <input id="mobile-yt-url" type="text" placeholder="Indsæt YouTube link eller video-ID..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-sm" />
         </div>
 
-        <button onclick="sendFromMobileToCar()" class="w-full py-3.5 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
+        <button type="button" onclick="sendFromMobileToCar()" class="w-full py-3.5 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-sm shadow-lg transition">
           🚀 Send direkte til bilens skærm
         </button>
         <p id="mobile-status-msg" class="text-center text-xs font-semibold text-emerald-400 min-h-[20px]"></p>
@@ -1354,6 +1354,7 @@
 
       ytSubscriptionsCache.forEach(sub => {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = "w-full text-left p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center gap-3";
         btn.innerHTML = `
           <img src="${sub.thumb}" alt="" class="w-8 h-8 rounded-full bg-slate-800 object-cover shrink-0" />
@@ -1456,6 +1457,7 @@
 
       videos.forEach(video => {
         const card = document.createElement('button');
+        card.type = 'button';
         card.className = "text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 rounded-2xl overflow-hidden transition flex flex-col group shadow-md";
         const timeText = video.publishedAt ? formatRelativeTime(video.publishedAt) : '';
 
@@ -1725,7 +1727,7 @@
 
     function normalizeContinuousPts(rawPts) {
       if (rawPts === null || rawPts === undefined) return null;
-      const PTS_WRAP_SECONDS = 8589934592 / 90000; // ~95443.717s (33-bit MPEG-TS rollover)
+      const PTS_WRAP_SECONDS = 8589934592 / 90000;
       if (rawPrevPts !== null && (rawPrevPts - rawPts) > (PTS_WRAP_SECONDS * 0.5)) {
         ptsWrapOffset += PTS_WRAP_SECONDS;
       }
@@ -1734,7 +1736,6 @@
     }
 
     function insertFrameSortedByPts(item) {
-      // Sorter efter ptsSec så B-frames (som dekodes ude af rækkefølge) vises i korrekt rækkefølge uden mikro-hak
       let idx = frameQueue.length;
       while (idx > 0 && frameQueue[idx - 1].ptsSec > item.ptsSec) {
         idx--;
@@ -1790,7 +1791,6 @@
           const now = getMasterClockNow();
           const getFramePlayTime = (item) => baseClockTime + (item.ptsSec - basePts);
 
-          // Drop kun meget forsinkede frames (> 80ms bagud) for at undgå unødig billedhakken
           while (frameQueue.length > 2 && getFramePlayTime(frameQueue[1]) <= now - 0.08) {
             const stale = frameQueue.shift();
             try { stale.frame.close(); } catch (_) {}
@@ -2278,7 +2278,6 @@
                 }
               }
 
-              // Vent så hverken frameQueue eller GPU-dekoderen overfyldes ved lange videoer
               while (
                 session === canvasSessionId &&
                 (frameQueue.length > 135 || (videoDecoder && videoDecoder.state === 'configured' && videoDecoder.decodeQueueSize > 30))
@@ -2287,7 +2286,6 @@
               }
               if (session !== canvasSessionId) return;
 
-              // Forudhent de næste 2 segmenter parallelt, så netværksventetid ikke giver 0.4s mikro-stop
               if (i + 1 < segmentEntries.length) prefetchSegment(segmentEntries[i + 1].url);
               if (i + 2 < segmentEntries.length) prefetchSegment(segmentEntries[i + 2].url);
 
@@ -2347,7 +2345,6 @@
 
                   const nowAudio = audioCtx.currentTime;
                   if (targetAudioStart < nowAudio + 0.03) {
-                    // Hvis bufferen kortvarigt løb tør, læg en blød 0.6s genopbygnings-buffer i stedet for gentagne mikro-stop
                     targetAudioStart = nowAudio + 0.6;
                     if (firstAudioPts !== null) {
                       basePts = firstAudioPts;
@@ -2355,7 +2352,6 @@
                       syncAnchorSet = true;
                     }
                   } else if (firstAudioPts !== null && basePts !== null && baseClockTime !== null) {
-                    // Blød drift-korrektion kun hvis lyd og video har drevet mere end 90 ms fra hinanden
                     const expectedVideoStart = baseClockTime + (firstAudioPts - basePts);
                     const drift = targetAudioStart - expectedVideoStart;
                     if (Math.abs(drift) > 0.09) {
@@ -2500,6 +2496,7 @@
 
       channels.forEach((ch) => {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = "w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center justify-between group";
         btn.innerHTML = `
           <div>
@@ -2640,8 +2637,6 @@
     }
 
     // =========================================================================
-    // KØRERUTE-FORTÆLLING ("Steder vi kører forbi") & STOP-IDÉER
-    // =========================================================================
     // KØRERUTE-FORTÆLLING ("Steder vi kører forbi") & STOP-IDÉER (ÆGTE GPS DATA)
     // =========================================================================
     const fallbackRoadtripStories = [
@@ -2761,28 +2756,6 @@
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
         Math.sin(dLon / 2) * Math.sin(dLon / 2);
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    async function fetchWikipediaSummaryDa(title, lat, lon) {
-      try {
-        const geoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=2500&gslimit=3&format=json&origin=*`;
-        const geoRes = await fetch(geoUrl);
-        if (geoRes.ok) {
-          const geoJson = await geoRes.json();
-          const pages = geoJson?.query?.geosearch || [];
-          const match = pages.find(p => p.title.toLowerCase().includes(title.toLowerCase().split(' ')[0])) || pages[0];
-          if (match) {
-            const sumRes = await fetch(`https://da.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(match.title)}`);
-            if (sumRes.ok) {
-              const sumJson = await sumRes.json();
-              if (sumJson.extract && sumJson.extract.length > 40) {
-                return sumJson.extract.slice(0, 340).trim();
-              }
-            }
-          }
-        }
-      } catch (_) {}
-      return null;
     }
 
     async function fetchRealNearbyPlaces(lat, lon) {
@@ -2956,7 +2929,6 @@
       if (discoveredStops.length > 0) {
         stopIdeas = discoveredStops;
       } else {
-        // Hvis Overpass var optaget, lav direkte koordinat-baserede søgestop omkring bilens præcise GPS
         stopIdeas = [
           {
             id: 'gps-charger',
@@ -3004,193 +2976,6 @@
       }
 
       isFetchingNearbyPlaces = false;
-    }
-
-      const overpassQuery = `
-        [out:json][timeout:15];
-        (
-          node["historic"]["name"](around:20000,${lat},${lon});
-          way["historic"]["name"](around:20000,${lat},${lon});
-          node["tourism"~"attraction|museum|viewpoint|castle|ruins"]["name"](around:20000,${lat},${lon});
-          way["tourism"~"attraction|museum|viewpoint|castle|ruins"]["name"](around:20000,${lat},${lon});
-          node["military"="bunker"]["name"](around:25000,${lat},${lon});
-          way["military"="bunker"]["name"](around:25000,${lat},${lon});
-          node["abandoned"]["name"](around:25000,${lat},${lon});
-          way["abandoned"]["name"](around:25000,${lat},${lon});
-          node["ruins"="yes"]["name"](around:25000,${lat},${lon});
-          way["ruins"="yes"]["name"](around:25000,${lat},${lon});
-          node["amenity"="charging_station"](around:15000,${lat},${lon});
-          node["leisure"="playground"]["name"](around:12000,${lat},${lon});
-          node["amenity"~"cafe|bakery"]["name"](around:12000,${lat},${lon});
-        );
-        out center tags 80;
-      `;
-
-      try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-          body: 'data=' + encodeURIComponent(overpassQuery)
-        });
-        if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
-        const data = await res.json();
-        const elements = data.elements || [];
-
-        const seenNames = new Set();
-        const discoveredStories = [];
-        const discoveredStops = [];
-
-        for (const el of elements) {
-          const tags = el.tags || {};
-          const elLat = el.lat ?? el.center?.lat;
-          const elLon = el.lon ?? el.center?.lon;
-          if (!elLat || !elLon) continue;
-
-          const distKm = haversineKm(lat, lon, elLat, elLon);
-          const distText = formatDistanceKm(distKm);
-          const name = (tags.name || '').trim();
-
-          // 1. Stop-idéer (Ladestandere, udsigtspunkter, legepladser, kaffe/bager)
-          if (tags.amenity === 'charging_station') {
-            const chargerName = name || (tags.operator ? `${tags.operator} Ladestation` : 'Offentlig Ladestation');
-            const key = `stop-ch-${chargerName}-${distKm.toFixed(1)}`;
-            if (!seenNames.has(key)) {
-              seenNames.add(key);
-              discoveredStops.push({
-                id: `osm-ch-${el.id}`,
-                type: 'charger',
-                typeLabel: '⚡ Ladestation',
-                name: `${chargerName} (${distText})`,
-                meta: `${tags.operator ? tags.operator + ' • ' : ''}${tags.socket_tesla_supercharger ? 'Tesla Supercharger • ' : ''}Afstand: ${distText}`,
-                distKm,
-                query: `${chargerName} ${elLat},${elLon}`
-              });
-            }
-          } else if (tags.tourism === 'viewpoint' && name) {
-            const key = `stop-vw-${name}`;
-            if (!seenNames.has(key)) {
-              seenNames.add(key);
-              discoveredStops.push({
-                id: `osm-vw-${el.id}`,
-                type: 'view',
-                typeLabel: '🌄 Udsigtspunkt',
-                name: `${name} (${distText})`,
-                meta: `${tags.description || 'Naturskønt udsigtspunkt i nærheden'} • ${distText}`,
-                distKm,
-                query: `${name} ${elLat},${elLon}`
-              });
-            }
-          } else if (tags.leisure === 'playground' && name) {
-            const key = `stop-pg-${name}`;
-            if (!seenNames.has(key)) {
-              seenNames.add(key);
-              discoveredStops.push({
-                id: `osm-pg-${el.id}`,
-                type: 'playground',
-                typeLabel: '🛝 Legeplads',
-                name: `${name} (${distText})`,
-                meta: `Legeplads til en pause for børnene • ${distText}`,
-                distKm,
-                query: `${name} ${elLat},${elLon}`
-              });
-            }
-          } else if ((tags.amenity === 'cafe' || tags.amenity === 'bakery') && name) {
-            const key = `stop-cf-${name}`;
-            if (!seenNames.has(key)) {
-              seenNames.add(key);
-              discoveredStops.push({
-                id: `osm-cf-${el.id}`,
-                type: 'coffee',
-                typeLabel: '☕ Kaffestop',
-                name: `${name} (${distText})`,
-                meta: `${tags.amenity === 'bakery' ? 'Bageri' : 'Café'} i nærheden • ${distText}`,
-                distKm,
-                query: `${name} ${elLat},${elLon}`
-              });
-            }
-          }
-
-          // 2. Kørerute-fortællinger (Seværdigheder, historie, uhygge/forladt)
-          if (!name) continue;
-          const isBunkerOrAbandoned =
-            tags.military === 'bunker' ||
-            tags.ruins === 'yes' ||
-            Boolean(tags.abandoned) ||
-            tags.historic === 'ruins' ||
-            tags.historic === 'castle' ||
-            tags.historic === 'archaeological_site' ||
-            tags.historic === 'tomb' ||
-            /bunker|ruin|forladt|slot|voldsted|jættestue|gravhøj|kirke/i.test(name);
-
-          const isStoryCandidate = Boolean(tags.historic || tags.tourism || isBunkerOrAbandoned);
-          if (isStoryCandidate && !seenNames.has(`story-${name}`)) {
-            seenNames.add(`story-${name}`);
-
-            let category = 'Seværdighed & Kultur';
-            if (tags.military === 'bunker' || tags.abandoned || tags.ruins === 'yes' || tags.historic === 'ruins' || /bunker|ruin|forladt/i.test(name)) {
-              category = '🏚️ Forladt Sted / Ruin';
-            } else if (tags.historic === 'castle' || tags.historic === 'tomb' || /slot|gravhøj|jættestue/i.test(name)) {
-              category = '👻 Historie & Sagn';
-            } else if (tags.tourism === 'museum') {
-              category = '🏛️ Museum & Historie';
-            } else if (tags.tourism === 'viewpoint') {
-              category = '🌄 Natur & Udsigt';
-            }
-
-            const baseDesc = tags['description:da'] || tags.description || tags.wikipedia
-              ? (tags['description:da'] || tags.description || `${name} ligger ${distText} fra din nuværende position og er registreret som et lokalt kultur- eller historisk punkt.`)
-              : `${name} ligger ${distText} fra din nuværende position og er et markant lokalt sted på ruten.`;
-
-            discoveredStories.push({
-              id: `osm-story-${el.id}`,
-              title: name,
-              category,
-              isSpooky: isBunkerOrAbandoned,
-              lat: elLat,
-              lon: elLon,
-              distKm,
-              simDistance: distText,
-              story: baseDesc
-            });
-          }
-        }
-
-        discoveredStories.sort((a, b) => a.distKm - b.distKm);
-        discoveredStops.sort((a, b) => a.distKm - b.distKm);
-
-        if (discoveredStories.length > 0) {
-          roadtripStories = discoveredStories.slice(0, 20);
-          currentStoryIdx = 0;
-          // Berig de nærmeste 4 steder med rigtige danske Wikipedia-tekster i baggrunden
-          Promise.all(
-            roadtripStories.slice(0, 4).map(async (st, idx) => {
-              const wikiText = await fetchWikipediaSummaryDa(st.title, st.lat, st.lon);
-              if (wikiText && roadtripStories[idx]) {
-                roadtripStories[idx].story = wikiText;
-                if (idx === currentStoryIdx) renderActiveStory();
-              }
-            })
-          ).catch(() => {});
-        }
-
-        if (discoveredStops.length > 0) {
-          stopIdeas = discoveredStops.slice(0, 20);
-        }
-
-        renderActiveStory();
-        renderRoadtripStoriesList();
-        renderStopIdeasList();
-
-        if (statusEl) {
-          statusEl.textContent = `✅ GPS aktiv • Fundet ${roadtripStories.length} lokale steder og ${stopIdeas.length} stop i nærheden`;
-        }
-      } catch (err) {
-        if (statusEl) {
-          statusEl.textContent = `⚠️ GPS aktiv, men kunne ikke hente lokale steder (${err.message})`;
-        }
-      } finally {
-        isFetchingNearbyPlaces = false;
-      }
     }
 
     function stopRoadtripSpeech() {
@@ -3436,13 +3221,11 @@
         async (pos) => {
           const { latitude, longitude } = pos.coords;
 
-          // Hent ægte steder første gang eller når bilen har flyttet sig > 5 km
           if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 5) {
             lastFetchedGpsCoords = { lat: latitude, lon: longitude };
             await fetchRealNearbyPlaces(latitude, longitude);
           }
 
-          // Opdater afstande løbende til alle fundne steder
           roadtripStories.forEach(st => {
             if (typeof st.lat === 'number' && typeof st.lon === 'number') {
               const km = haversineKm(latitude, longitude, st.lat, st.lon);
@@ -3451,6 +3234,8 @@
             }
           });
           roadtripStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
+
+          const pool = getFilteredRoadtripStories();
           const candidatePool = pool.length > 0 ? pool : roadtripStories;
           const nearestItem = candidatePool[0];
           if (!nearestItem) return;
