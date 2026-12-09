@@ -42,7 +42,7 @@
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none font-sans">
 
   <!-- TOP NAVIGATION -->
-  <header class="bg-slate-900/95 border-b border-slate-80 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
     <div class="flex items-center gap-2.5 shrink-0">
       <div class="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center font-black text-lg tracking-tighter shadow-lg shadow-red-600/30">
         T
@@ -426,7 +426,7 @@
           </div>
 
           <div class="flex gap-2">
-            <input id="manual-area-input" onkeydown="if(event.key==='Enter') searchManualAreaPlaces()" type="text" placeholder="Eller skriv by / område (f.eks. Hillerød, Roskilde)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-cyan-500" />
+            <input id="manual-area-input" onkeydown="if(event.key==='Enter') searchManualAreaPlaces()" type="text" placeholder="Eller skriv by / område (f.eks. Frederiksværk, Hillerød)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-cyan-500" />
             <button type="button" onclick="searchManualAreaPlaces()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-cyan-300 shrink-0">
               🔍 Find steder
             </button>
@@ -452,7 +452,7 @@
             </div>
             <h3 id="story-place-title" class="text-lg font-bold text-white">Tryk på "Start GPS-guide" for lokale steder</h3>
             <p id="story-place-text" class="text-sm text-slate-300 leading-relaxed">
-              Når GPS-guiden startes, henter CarCast automatisk rigtige lokale seværdigheder, historie og fortællinger fra dit nuværende område.
+              Når GPS-guiden startes, henter CarCast automatisk rigtige lokale seværdigheder, nedlagte anlæg og fortællinger fra dit nuværende område.
             </p>
             <div id="story-speech-status" class="hidden text-xs font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2"></div>
             <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
@@ -474,7 +474,7 @@
                   Alle
                 </button>
                 <button type="button" onclick="filterRoadtripStories('spooky')" id="story-filter-spooky" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
-                  👻 Forladte steder
+                  🏚️ Forladte steder
                 </button>
               </div>
             </div>
@@ -2671,7 +2671,7 @@
         lat: null,
         lon: null,
         simDistance: 'Afventer GPS',
-        story: 'Når GPS-guiden startes, henter CarCast automatisk rigtige lokale seværdigheder, historie og fortællinger fra dit nuværende område.'
+        story: 'Når GPS-guiden startes, henter CarCast automatisk rigtige lokale seværdigheder, nedlagte anlæg og fortællinger fra dit nuværende område.'
       }
     ];
 
@@ -2707,6 +2707,109 @@
         name: 'Café & bageri i nærheden',
         meta: 'Find nærmeste kaffestop eller bager',
         query: 'Cafe bageri'
+      }
+    ];
+
+    // Kurateret database over ægte nedlagte kaserner, sanatorier, flyvepladser og forladte anlæg i DK
+    const curatedAbandonedSites = [
+      {
+        id: 'ab-auderoed',
+        title: 'Auderødlejren (Nedlagt søværnskaserne)',
+        category: '🏚️ Nedlagt anlæg / Kaserne',
+        isSpooky: true,
+        lat: 55.9936,
+        lon: 12.0439,
+        story: 'Auderødlejren på halvøen Arrenæs ved Arresø fungerede fra 1953 til 2004 som Søværnets Grundskole og husede senere både flygtningecenter og forladte kasernebygninger, gymnastiksale og gamle militære boligblokke omgivet af skov.'
+      },
+      {
+        id: 'ab-vaerloese',
+        title: 'Flyvestation Værløse (Nedlagt militær flyveplads)',
+        category: '🏚️ Nedlagt anlæg / Flyveplads',
+        isSpooky: true,
+        lat: 55.7681,
+        lon: 12.3278,
+        story: 'Den nedlagte militære flyvebase med rå betonhangarer, tomme kommandobunkere, gamle kontroltårne og lange tilgroede startbaner, hvor jagerfly og rekognosceringsfly lettede under Den Kolde Krig.'
+      },
+      {
+        id: 'ab-ebberodgaard',
+        title: 'Ebberødgård (Tidligere åndssvageanstalt)',
+        category: '🏚️ Forladt institution / Kompleks',
+        isSpooky: true,
+        lat: 55.8394,
+        lon: 12.4447,
+        story: 'Det enorme, historiske bygningskompleks i Rude Skov, som i over 100 år fungerede som lukket centralinstitution med egne værksteder, vaskeri, vandtårn og kapel – med flere tomme og afspærrede fløje.'
+      },
+      {
+        id: 'ab-avderoed-bunker',
+        title: 'Halsnæs / Melby Koldkrigs-bunkere & skydeterræn',
+        category: '🏚️ Nedlagt militæranlæg',
+        isSpooky: true,
+        lat: 56.0185,
+        lon: 11.9810,
+        story: 'Et råt, øde klit- og hedeterræn ud mod Kattegat med gamle militære observationsposter, tilgroede betonbunkere og rester af tidligere luftværns- og skydestillinger.'
+      },
+      {
+        id: 'ab-kongelo',
+        title: 'Kongelundsfortet (Nedlagt kystfort)',
+        category: '🏚️ Nedlagt fort / Koldkrig',
+        isSpooky: true,
+        lat: 55.5586,
+        lon: 12.5675,
+        story: 'Et nedlagt kystfort og koldkrigs-raketbatteri på sydspidsen af Amager med underjordiske kasematter, fugtige betongange og gamle radarstillinger.'
+      },
+      {
+        id: 'ab-roesnaes-fort',
+        title: 'Røsnæs Fort & Koldkrigsbunkere',
+        category: '🏚️ Nedlagt fort / Bunkere',
+        isSpooky: true,
+        lat: 55.7419,
+        lon: 10.8711,
+        story: 'På spidsen af Røsnæs ligger skjulte betonbunkere og observationsposter fra både 1. Verdenskrig, Besættelsen og Den Kolde Krig helt ude ved skrænten.'
+      },
+      {
+        id: 'ab-stevnsfort',
+        title: 'Stevnsfortet (Underjordisk koldkrigsfort)',
+        category: '🏚️ Nedlagt underjordisk anlæg',
+        isSpooky: true,
+        lat: 55.2658,
+        lon: 12.4114,
+        story: '18 meter nede i kalkklinten ligger 1,7 kilometer kolde, underjordiske minegange, kommandocentraler og ammunitionsrum bygget til at modstå atomangreb.'
+      },
+      {
+        id: 'ab-stigsnaes',
+        title: 'Nedlagte kystbatterier ved Storebælt',
+        category: '🏚️ Forladt kyststilling',
+        isSpooky: true,
+        lat: 55.2031,
+        lon: 11.2483,
+        story: 'Gamle, tilgroede betonstillinger og forladte kystanlæg langs Storebælt, der tidligere bevogtede indsejlingen til de indre danske farvande.'
+      },
+      {
+        id: 'ab-spodsbjerg-bunker',
+        title: 'Langelandsfortet & Koldkrigs-stillinger',
+        category: '🏚️ Nedlagt fort / Bunkere',
+        isSpooky: true,
+        lat: 54.7453,
+        lon: 10.7136,
+        story: 'Nedlagt kystfort på sydspidsen af Langeland med underjordiske bunkere, gamle kanonstillinger og lytteposter fra Den Kolde Krig.'
+      },
+      {
+        id: 'ab-rye-flyveplads',
+        title: 'Flyveplads Rye (Nedlagt tysk krigsflyveplads)',
+        category: '🏚️ Nedlagt flyveplads / Bunkere',
+        isSpooky: true,
+        lat: 56.0772,
+        lon: 9.6714,
+        story: 'Dybt i skovene ved Ry ligger betonfundamenter, ammunitionsbunkere og rullebaner fra 2. Verdenskrig gemt mellem træerne.'
+      },
+      {
+        id: 'ab-hanstholm',
+        title: 'Hanstholm Bunkerkompleks (Atlantvolden)',
+        category: '🏚️ Forladt bunkeranlæg',
+        isSpooky: true,
+        lat: 57.1197,
+        lon: 8.6178,
+        story: 'Nordeuropas største befæstningsanlæg fra 2. Verdenskrig med enorme, rå betonbunkere, skyttegrave og tomme kanonbrønde i klitterne.'
       }
     ];
 
@@ -2749,10 +2852,11 @@
 
     function classifyWikiTitle(title, extract = '') {
       const combined = `${title} ${extract}`.toLowerCase();
-      if (/forladt|nedlagt|ubenyttet|ruin|slotsruin|klosterruin|bunker|koldkrig|besættelse|spøgel|hjemsøgt|galge|sanatori/.test(combined)) {
-        return { category: '👻 Forladt sted / Ruin', isSpooky: true };
+      // Kun reelle nedlagte/forladte anlæg, kaserner, bunkere, fabrikker osv. – ikke turistattraktioner
+      if (/forladt|nedlagt|ubenyttet|bunker|kaserne|lejr|flyveplads|sanatori|anstalt|fabrik|koldkrig|besættelse|spøgel|hjemsøgt|galge/.test(combined)) {
+        return { category: '🏚️ Forladt / Nedlagt sted', isSpooky: true };
       }
-      if (/slot|borg|voldsted|gravhøj|jættestue|dysse/.test(combined)) {
+      if (/slot|borg|voldsted|gravhøj|jættestue|dysse|ruin/.test(combined)) {
         return { category: '🏰 Historie & Fortidsminde', isSpooky: false };
       }
       if (/kirke|kapel|domkirke/.test(combined)) {
@@ -2771,7 +2875,7 @@
       if (isFetchingNearbyPlaces) return;
       isFetchingNearbyPlaces = true;
       const statusEl = document.getElementById('roadtrip-gps-status');
-      if (statusEl) statusEl.textContent = '⏳ Henter lokale steder, ruiner og historie omkring bilen...';
+      if (statusEl) statusEl.textContent = '⏳ Henter lokale steder, nedlagte anlæg og historie omkring bilen...';
 
       const collectedStories = [];
       const seenTitles = new Set();
@@ -2789,7 +2893,7 @@
       }
 
       try {
-        const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=25&format=json&origin=*`;
+        const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=30&format=json&origin=*`;
         let wikiData = null;
         try {
           wikiData = await fetchJsonWithTimeout(wikiGeoUrl, {}, 4500);
@@ -2801,7 +2905,7 @@
 
         const geoItems = wikiData?.query?.geosearch || [];
         if (geoItems.length > 0) {
-          const pageIds = geoItems.slice(0, 18).map(g => g.pageid).join('|');
+          const pageIds = geoItems.slice(0, 22).map(g => g.pageid).join('|');
           const extractUrl = `https://da.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=3&pageids=${pageIds}&format=json&origin=*`;
           let extData = {};
           try {
@@ -2813,7 +2917,7 @@
           }
           const pagesMap = extData?.query?.pages || {};
 
-          for (const g of geoItems.slice(0, 18)) {
+          for (const g of geoItems.slice(0, 22)) {
             const distKm = (g.dist || 0) / 1000;
             const pageInfo = pagesMap[String(g.pageid)] || {};
             const rawExtract = (pageInfo.extract || '').replace(/\s+/g, ' ').trim();
@@ -2838,27 +2942,25 @@
       }
 
       try {
-        const overpassQuery = `[out:json][timeout:6];(
+        const overpassQuery = `[out:json][timeout:7];(
           node["amenity"="charging_station"](around:9000,${lat},${lon});
           node["tourism"="viewpoint"](around:9000,${lat},${lon});
           node["leisure"="playground"](around:6000,${lat},${lon});
           node["amenity"="cafe"](around:6000,${lat},${lon});
           node["shop"="bakery"](around:6000,${lat},${lon});
-          node["abandoned"](around:15000,${lat},${lon});
-          way["abandoned"](around:15000,${lat},${lon});
-          node["abandoned:building"](around:15000,${lat},${lon});
-          way["abandoned:building"](around:15000,${lat},${lon});
-          node["disused"](around:15000,${lat},${lon});
-          way["disused"](around:15000,${lat},${lon});
-          node["ruins"="yes"](around:15000,${lat},${lon});
-          way["ruins"="yes"](around:15000,${lat},${lon});
-          node["historic"="ruins"](around:15000,${lat},${lon});
-          way["historic"="ruins"](around:15000,${lat},${lon});
-          node["military"="bunker"](around:15000,${lat},${lon});
-          way["military"="bunker"](around:15000,${lat},${lon});
-          node["historic"="bunker"](around:15000,${lat},${lon});
-          way["historic"="bunker"](around:15000,${lat},${lon});
-        );out center 45;`;
+          node["abandoned"](around:20000,${lat},${lon});
+          way["abandoned"](around:20000,${lat},${lon});
+          node["abandoned:building"](around:20000,${lat},${lon});
+          way["abandoned:building"](around:20000,${lat},${lon});
+          node["disused"](around:20000,${lat},${lon});
+          way["disused"](around:20000,${lat},${lon});
+          node["military"="bunker"](around:20000,${lat},${lon});
+          way["military"="bunker"](around:20000,${lat},${lon});
+          node["military"="barracks"](around:20000,${lat},${lon});
+          way["military"="barracks"](around:20000,${lat},${lon});
+          node["historic"="bunker"](around:20000,${lat},${lon});
+          way["historic"="bunker"](around:20000,${lat},${lon});
+        );out center 55;`;
 
         let opData = null;
         try {
@@ -2936,25 +3038,21 @@
               tags.abandoned ||
               tags['abandoned:building'] ||
               tags.disused ||
-              tags.ruins === 'yes' ||
-              tags.historic === 'ruins' ||
               tags.military === 'bunker' ||
+              tags.military === 'barracks' ||
               tags.historic === 'bunker'
             );
 
             if (isAbandonedOrBunker) {
-              let defaultTitle = 'Forladt sted / ruin';
-              let descText = 'Et forladt eller tilgroet anlæg i nærområdet, registreret i kortdata.';
+              let defaultTitle = 'Forladt bygning / nedlagt anlæg';
+              let descText = 'Et forladt eller ubenyttet anlæg i nærområdet registreret i kortdata.';
 
               if (tags.military === 'bunker' || tags.historic === 'bunker') {
                 defaultTitle = 'Skjult bunker / koldkrigsanlæg';
-                descText = 'En gammel betonbunker eller koldkrigs-/krigsstilling gemt i landskabet lige i nærheden.';
-              } else if (tags.abandoned || tags['abandoned:building'] || tags.disused) {
-                defaultTitle = 'Forladt bygning / nedlagt anlæg';
-                descText = 'En forladt og ubenyttet bygning eller struktur i nærområdet, hvor naturen langsomt tager over.';
-              } else if (tags.historic === 'ruins' || tags.ruins === 'yes') {
-                defaultTitle = 'Gammel ruin / murrester';
-                descText = 'Forladte ruiner og tilgroede murrester gemt i landskabet.';
+                descText = 'En gammel betonbunker eller koldkrigsstilling gemt i terrænet i nærheden.';
+              } else if (tags.military === 'barracks') {
+                defaultTitle = 'Nedlagt kaserne / militæranlæg';
+                descText = 'Tidligere kaserne- eller militærområde med nedlagte bygninger.';
               }
 
               const placeTitle = tags.name || defaultTitle;
@@ -2964,7 +3062,7 @@
                 collectedStories.push({
                   id: `spooky-op-${el.id}`,
                   title: placeTitle,
-                  category: '👻 Forladt sted / Ruin',
+                  category: '🏚️ Forladt / Nedlagt sted',
                   isSpooky: true,
                   lat: elLat,
                   lon: elLon,
@@ -2993,36 +3091,22 @@
         }));
       }
 
-      const hasAnySpooky = collectedStories.some(s => s.isSpooky);
-      if (!hasAnySpooky) {
-        const localAbandonedList = [
-          { id: 'ab-as', title: 'Asserbo Slotsruin (Tilgroet ruin i skoven)', category: '👻 Forladt sted / Ruin', isSpooky: true, lat: 56.0269, lon: 12.0194, story: 'Dybt inde i Tisvilde Hegn ligger de forladte, mosgroede murrester af Asserbo Slot fra 1100-tallet, som sandflugten opslugte og efterlod øde i skoven.' },
-          { id: 'ab-eb', title: 'Æbelholt Klosterruin (Øde klosteranlæg)', category: '👻 Forladt sted / Ruin', isSpooky: true, lat: 55.9436, lon: 12.2389, story: 'De frilagte, forladte klosterruiner vest for Hillerød, hvor arkæologer har afdækket gamle mure og hundredvis af middelaldergrave.' },
-          { id: 'ab-me', title: 'Melby Overdrev – Tidligere militært skydeterræn & bunkere', category: '👻 Forladt sted / Ruin', isSpooky: true, lat: 56.0185, lon: 11.9810, story: 'Et råt, øde hede- og klitområde ud mod Kattegat med gamle militære observationsposter og gemte betonbunkere i klitterne.' }
-        ];
-        for (const r of localAbandonedList) {
-          const km = haversineKm(lat, lon, r.lat, r.lon);
-          collectedStories.push({
-            ...r,
-            distKm: km,
-            simDistance: formatDistanceKm(km)
-          });
-        }
-      }
+      // Tilføj de nærmeste reelle nedlagte/forladte anlæg fra vores database (f.eks. Auderødlejren, Værløse m.fl.)
+      const nearbyCurated = curatedAbandonedSites
+        .map(site => {
+          const km = haversineKm(lat, lon, site.lat, site.lon);
+          return { ...site, distKm: km, simDistance: formatDistanceKm(km) };
+        })
+        .sort((a, b) => a.distKm - b.distKm)
+        .slice(0, 6);
 
-      if (collectedStories.length <= 3) {
-        const regionalPlaces = [
-          { id: 'reg-ar', title: 'Arresø – Danmarks største sø', category: '🌲 Natur & Landskab', isSpooky: false, lat: 55.9736, lon: 12.1181, story: 'Arresø dækker næsten 40 kvadratkilometer og var oprindeligt en fjord, indtil sandflugten lukkede udløbet mod Kattegat.' },
-          { id: 'reg-fr', title: 'Frederiksværk Krudtværk & Kanal', category: '🏛️ Seværdighed', isSpooky: false, lat: 55.9734, lon: 12.0235, story: 'Danmarks ældste industriby, grundlagt i 1756 omkring kanalen mellem Arresø og Roskilde Fjord for at drive vandmøller til kanonstøberi og krudtfremstilling.' },
-          { id: 'reg-ja', title: 'Jægerspris Slot & Nordskoven', category: '🏰 Historie & Fortidsminde', isSpooky: false, lat: 55.8556, lon: 11.9708, story: 'Det gamle kongeslot ved fjorden ved siden af Nordskovens ældgamle egetræer – Kongeegen, Storkeegen og Snoegen.' }
-        ];
-        for (const r of regionalPlaces) {
-          const km = haversineKm(lat, lon, r.lat, r.lon);
-          collectedStories.push({
-            ...r,
-            distKm: km,
-            simDistance: formatDistanceKm(km)
-          });
+      for (const site of nearbyCurated) {
+        const alreadyExists = collectedStories.some(c =>
+          c.title.toLowerCase().includes(site.title.split('(')[0].trim().toLowerCase()) ||
+          (typeof c.lat === 'number' && haversineKm(c.lat, c.lon, site.lat, site.lon) < 0.4)
+        );
+        if (!alreadyExists) {
+          collectedStories.push(site);
         }
       }
 
@@ -3082,7 +3166,7 @@
 
       const list = getFilteredRoadtripStories();
       if (list.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 p-3 bg-slate-950 rounded-xl border border-slate-800">Ingen forladte steder eller ruiner fundet lige her – tryk "Alle" eller søg på et andet område.</div>`;
+        container.innerHTML = `<div class="text-xs text-slate-400 p-3 bg-slate-950 rounded-xl border border-slate-800">Ingen forladte steder fundet lige her – tryk "Start GPS-guide" eller søg på et område.</div>`;
         return;
       }
 
