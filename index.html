@@ -425,6 +425,13 @@
             </div>
           </div>
 
+          <div class="flex gap-2">
+            <input id="manual-area-input" onkeydown="if(event.key==='Enter') searchManualAreaPlaces()" type="text" placeholder="Eller skriv by / område (f.eks. Hillerød, Roskilde)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-cyan-500" />
+            <button type="button" onclick="searchManualAreaPlaces()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-cyan-300 shrink-0">
+              🔍 Find steder
+            </button>
+          </div>
+
           <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3">
             <div>
               <div class="text-xs font-semibold text-slate-200">Automatisk oplæsning ved passage</div>
@@ -2700,488 +2707,13 @@
     let fallbackTtsAudio = null;
     let lastFetchedGpsCoords = null;
     let isFetchingNearbyPlaces = false;
+    let gpsFallbackTimer = null;
 
     function formatDistanceKm(km) {
       if (!isFinite(km)) return '';
       return km < 1 ? `${Math.round(km * 1000)} m væk` : `${km.toFixed(1).replace('.', ',')} km væk`;
     }
-
-    function setStorySpeechStatus(msg, isError = false) {
-      const el = document.getElementById('story-speech-status');
-      if (!el) return;
-      if (!msg) {
-        el.classList.add('hidden');
-        el.textContent = '';
-        return;
-      }
-      el.classList.remove('hidden');
-      el.textContent = msg;
-      el.className = isError
-        ? 'text-xs font-semibold text-amber-300 bg-amber-950/50 border border-amber-500/30 rounded-xl px-3 py-2'
-        : 'text-xs font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2';
-    }
-
-    function getFilteredRoadtripStories() {
-      if (activeStoryFilter === 'spooky') {
-        return roadtripStories.filter(s => s.isSpooky);
-      }
-      return roadtripStories;
-    }
-
-    function filterRoadtripStories(filterType) {
-      activeStoryFilter = filterType;
-      document.querySelectorAll('.story-filter-btn').forEach(btn => {
-        btn.className = 'story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition';
-      });
-      const activeBtn = document.getElementById('story-filter-' + filterType);
-      if (activeBtn) {
-        activeBtn.className = 'story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white transition';
-      }
-
-      const list = getFilteredRoadtripStories();
-      if (list.length > 0 && !list.some(s => s.id === roadtripStories[currentStoryIdx]?.id)) {
-        currentStoryIdx = roadtripStories.findIndex(s => s.id === list[0].id);
-        renderActiveStory();
-      }
-      renderRoadtripStoriesList();
-    }
-
-    function haversineKm(lat1, lon1, lat2, lon2) {
-      const toRad = deg => (deg * Math.PI) / 180;
-      const R = 6371;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    async function fetchRealNearbyPlaces(lat, lon) {
-      if (isFetchingNearbyPlaces) return;
-      isFetchingNearbyPlaces = true;
-      const statusEl = document.getElementById('roadtrip-gps-status');
-      if (statusEl) {
-        statusEl.textContent = '🔍 Henter lokale steder og stop omkring bilens GPS-position...';
-      }
-
-      const discoveredStories = [];
-      const discoveredStops = [];
-      const seenNames = new Set();
-
-      // 1. Lynhurtig dansk Wikipedia Geosearch (finder ægte lokale steder på < 0.4 sek)
-      try {
-        const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=25&format=json&origin=*`;
-        const geoRes = await fetch(wikiGeoUrl);
-        if (geoRes.ok) {
-          const geoJson = await geoRes.json();
-          const pages = geoJson?.query?.geosearch || [];
-
-          if (pages.length > 0) {
-            const pageIds = pages.map(p => p.pageid).join('|');
-            const extractUrl = `https://da.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=3&pageids=${pageIds}&format=json&origin=*`;
-            const extRes = await fetch(extractUrl);
-            const extJson = extRes.ok ? await extRes.json() : {};
-            const pagesMap = extJson?.query?.pages || {};
-
-            for (const p of pages) {
-              const title = (p.title || '').trim();
-              if (!title || seenNames.has(`wiki-${title}`)) continue;
-              seenNames.add(`wiki-${title}`);
-
-              const distKm = (p.dist || 0) / 1000;
-              const distText = formatDistanceKm(distKm);
-              const rawExtract = (pagesMap[p.pageid]?.extract || '').replace(/\s+/g, ' ').trim();
-              const isSpookyOrOld = /slot|ruin|bunker|voldsted|gravhøj|jættestue|kirke|kloster|herregård|fæstning|skanse|mose/i.test(title + ' ' + rawExtract);
-
-              let category = '📍 Lokalt sted';
-              if (/bunker|ruin|voldsted|skanse/i.test(title + ' ' + rawExtract)) {
-                category = '🏚️ Forladt / Historisk anlæg';
-              } else if (/slot|herregård|gravhøj|jættestue|kloster/i.test(title + ' ' + rawExtract)) {
-                category = '👻 Slot & Sagn';
-              } else if (/kirke|museum/i.test(title)) {
-                category = '🏛️ Kultur & Kirke';
-              } else if (/sø|skov|bakke|strand|å|fjord|park/i.test(title)) {
-                category = '🌲 Natur & Område';
-              }
-
-              discoveredStories.push({
-                id: `wiki-${p.pageid}`,
-                title,
-                category,
-                isSpooky: isSpookyOrOld,
-                lat: p.lat,
-                lon: p.lon,
-                distKm,
-                simDistance: distText,
-                story: rawExtract && rawExtract.length > 25
-                  ? rawExtract
-                  : `${title} ligger ${distText} fra din nuværende position og er et lokalt kendt sted i området.`
-              });
-            }
-          }
-        }
-      } catch (wikiErr) {
-        console.warn('Wikipedia geosearch fejl:', wikiErr);
-      }
-
-      // 2. Let Overpass-forespørgsel (kun 8 km radius) til lokale ladestandere, legepladser, udsigtspunkter & caféer
-      const lightOverpassQuery = `
-        [out:json][timeout:8];
-        (
-          node["amenity"="charging_station"](around:8000,${lat},${lon});
-          node["tourism"="viewpoint"]["name"](around:8000,${lat},${lon});
-          node["leisure"="playground"]["name"](around:6000,${lat},${lon});
-          node["amenity"~"cafe|bakery"]["name"](around:6000,${lat},${lon});
-        );
-        out body 40;
-      `;
-
-      const overpassEndpoints = [
-        'https://overpass-api.de/api/interpreter',
-        'https://overpass.kumi.systems/api/interpreter'
-      ];
-
-      for (const endpoint of overpassEndpoints) {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 7000);
-          const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: 'data=' + encodeURIComponent(lightOverpassQuery),
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          if (!res.ok) continue;
-
-          const data = await res.json();
-          for (const el of (data.elements || [])) {
-            const tags = el.tags || {};
-            if (!el.lat || !el.lon) continue;
-            const distKm = haversineKm(lat, lon, el.lat, el.lon);
-            const distText = formatDistanceKm(distKm);
-            const name = (tags.name || '').trim();
-
-            if (tags.amenity === 'charging_station') {
-              const chargerName = name || (tags.operator ? `${tags.operator} Ladestation` : 'Offentlig Ladestation');
-              const key = `ch-${chargerName}-${distKm.toFixed(1)}`;
-              if (!seenNames.has(key)) {
-                seenNames.add(key);
-                discoveredStops.push({
-                  id: `osm-ch-${el.id}`,
-                  type: 'charger',
-                  typeLabel: '⚡ Ladestation',
-                  name: `${chargerName} (${distText})`,
-                  meta: `${tags.operator ? tags.operator + ' • ' : ''}Afstand: ${distText}`,
-                  distKm,
-                  query: `${chargerName} ${el.lat},${el.lon}`
-                });
-              }
-            } else if (tags.tourism === 'viewpoint' && name && !seenNames.has(`vw-${name}`)) {
-              seenNames.add(`vw-${name}`);
-              discoveredStops.push({
-                id: `osm-vw-${el.id}`,
-                type: 'view',
-                typeLabel: '🌄 Udsigtspunkt',
-                name: `${name} (${distText})`,
-                meta: `Udsigtspunkt i nærheden • ${distText}`,
-                distKm,
-                query: `${name} ${el.lat},${el.lon}`
-              });
-            } else if (tags.leisure === 'playground' && name && !seenNames.has(`pg-${name}`)) {
-              seenNames.add(`pg-${name}`);
-              discoveredStops.push({
-                id: `osm-pg-${el.id}`,
-                type: 'playground',
-                typeLabel: '🛝 Legeplads',
-                name: `${name} (${distText})`,
-                meta: `Legeplads i nærheden • ${distText}`,
-                distKm,
-                query: `${name} ${el.lat},${el.lon}`
-              });
-            } else if ((tags.amenity === 'cafe' || tags.amenity === 'bakery') && name && !seenNames.has(`cf-${name}`)) {
-              seenNames.add(`cf-${name}`);
-              discoveredStops.push({
-                id: `osm-cf-${el.id}`,
-                type: 'coffee',
-                typeLabel: '☕ Kaffestop',
-                name: `${name} (${distText})`,
-                meta: `${tags.amenity === 'bakery' ? 'Bageri' : 'Café'} i nærheden • ${distText}`,
-                distKm,
-                query: `${name} ${el.lat},${el.lon}`
-              });
-            }
-          }
-          break;
-        } catch (_) {}
-      }
-
-      discoveredStories.sort((a, b) => a.distKm - b.distKm);
-      discoveredStops.sort((a, b) => a.distKm - b.distKm);
-
-      if (discoveredStories.length > 0) {
-        roadtripStories = discoveredStories;
-        currentStoryIdx = 0;
-      }
-
-      if (discoveredStops.length > 0) {
-        stopIdeas = discoveredStops;
-      } else {
-        stopIdeas = [
-          {
-            id: 'gps-charger',
-            type: 'charger',
-            typeLabel: '⚡ Ladestation',
-            name: 'Ladestationer lige omkring dig',
-            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-            query: `Tesla Supercharger ladestation near ${lat},${lon}`
-          },
-          {
-            id: 'gps-view',
-            type: 'view',
-            typeLabel: '🌄 Udsigtspunkt',
-            name: 'Udsigtspunkter lige omkring dig',
-            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-            query: `udsigtspunkt near ${lat},${lon}`
-          },
-          {
-            id: 'gps-playground',
-            type: 'playground',
-            typeLabel: '🛝 Legeplads',
-            name: 'Legepladser lige omkring dig',
-            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-            query: `legeplads near ${lat},${lon}`
-          },
-          {
-            id: 'gps-coffee',
-            type: 'coffee',
-            typeLabel: '☕ Kaffestop',
-            name: 'Café & bageri lige omkring dig',
-            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-            query: `cafe bageri near ${lat},${lon}`
-          }
-        ];
-      }
-
-      renderActiveStory();
-      renderRoadtripStoriesList();
-      renderStopIdeasList();
-
-      if (statusEl) {
-        statusEl.textContent = discoveredStories.length > 0
-          ? `✅ GPS aktiv • Fundet ${discoveredStories.length} steder inden for 10 km og ${stopIdeas.length} stop`
-          : `✅ GPS aktiv (${lat.toFixed(3)}, ${lon.toFixed(3)}) • Klar til stop-søgning`;
-      }
-
-      isFetchingNearbyPlaces = false;
-    }
-
-    function stopRoadtripSpeech() {
-      if (speechFallbackTimer) {
-        clearTimeout(speechFallbackTimer);
-        speechFallbackTimer = null;
-      }
-      if (fallbackTtsAudio) {
-        try {
-          fallbackTtsAudio.pause();
-          fallbackTtsAudio.removeAttribute('src');
-          fallbackTtsAudio.load();
-        } catch (_) {}
-        fallbackTtsAudio = null;
-      }
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch (_) {}
-      }
-      setStorySpeechStatus('');
-    }
-
-    function splitTextForTtsChunks(text, maxLen = 170) {
-      const words = text.split(/\s+/);
-      const chunks = [];
-      let current = '';
-      for (const w of words) {
-        if ((current + ' ' + w).trim().length > maxLen && current) {
-          chunks.push(current.trim());
-          current = w;
-        } else {
-          current = (current + ' ' + w).trim();
-        }
-      }
-      if (current) chunks.push(current.trim());
-      return chunks;
-    }
-
-    function playCloudTtsFallback(text, titleLabel) {
-      const chunks = splitTextForTtsChunks(text, 170);
-      if (chunks.length === 0) return;
-
-      let idx = 0;
-      setStorySpeechStatus(`🔊 Læser højt (bil-lyd): ${titleLabel}`);
-
-      function playNextChunk() {
-        if (idx >= chunks.length) {
-          fallbackTtsAudio = null;
-          setStorySpeechStatus('');
-          return;
-        }
-        const chunkText = chunks[idx++];
-        const rawTtsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=da&q=${encodeURIComponent(chunkText)}`;
-        const ttsUrl = workerBaseUrl ? wrapWithProxy(rawTtsUrl) : rawTtsUrl;
-
-        const audio = new Audio(ttsUrl);
-        fallbackTtsAudio = audio;
-        audio.onended = () => {
-          if (fallbackTtsAudio === audio) {
-            playNextChunk();
-          }
-        };
-        audio.onerror = () => {
-          if (fallbackTtsAudio === audio) {
-            fallbackTtsAudio = null;
-            setStorySpeechStatus(`📖 Fortællingen vises på skærmen: "${titleLabel}"`, true);
-          }
-        };
-        audio.play().catch(() => {
-          setStorySpeechStatus(`📖 Tryk på "Læs fortælling højt" igen eller læs teksten på skærmen.`, true);
-        });
-      }
-
-      playNextChunk();
-    }
-
-    function speakStoryText(text, titleLabel = 'Fortælling') {
-      if (!text) return;
-      stopRoadtripSpeech();
-
-      if (!('speechSynthesis' in window)) {
-        playCloudTtsFallback(text, titleLabel);
-        return;
-      }
-
-      try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-        const utter = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const daVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('da'));
-        if (daVoice) utter.voice = daVoice;
-        utter.lang = 'da-DK';
-        utter.rate = 1.0;
-
-        let started = false;
-        let switchedToFallback = false;
-
-        utter.onstart = () => {
-          if (switchedToFallback) return;
-          started = true;
-          if (speechFallbackTimer) {
-            clearTimeout(speechFallbackTimer);
-            speechFallbackTimer = null;
-          }
-          setStorySpeechStatus(`🔊 Læser højt: ${titleLabel}`);
-        };
-        utter.onend = () => {
-          if (switchedToFallback) return;
-          if (speechFallbackTimer) {
-            clearTimeout(speechFallbackTimer);
-            speechFallbackTimer = null;
-          }
-          setStorySpeechStatus('');
-        };
-        utter.onerror = () => {
-          if (switchedToFallback) return;
-          switchedToFallback = true;
-          if (speechFallbackTimer) {
-            clearTimeout(speechFallbackTimer);
-            speechFallbackTimer = null;
-          }
-          playCloudTtsFallback(text, titleLabel);
-        };
-
-        window.speechSynthesis.speak(utter);
-
-        speechFallbackTimer = setTimeout(() => {
-          if (!started && !switchedToFallback) {
-            switchedToFallback = true;
-            try { window.speechSynthesis.cancel(); } catch (_) {}
-            playCloudTtsFallback(text, titleLabel);
-          }
-        }, 900);
-      } catch (_) {
-        playCloudTtsFallback(text, titleLabel);
-      }
-    }
-
-    function speakCurrentStory() {
-      const item = roadtripStories[currentStoryIdx];
-      if (!item) return;
-      speakStoryText(`${item.title}. ${item.story}`, item.title);
-    }
-
-    function renderActiveStory(distanceText = null) {
-      const item = roadtripStories[currentStoryIdx];
-      if (!item) return;
-      document.getElementById('story-category-badge').textContent = item.category;
-      document.getElementById('story-distance-label').textContent = distanceText || item.simDistance;
-      document.getElementById('story-place-title').textContent = item.title;
-      document.getElementById('story-place-text').textContent = item.story;
-    }
-
-    function renderRoadtripStoriesList() {
-      const container = document.getElementById('roadtrip-stories-list');
-      if (!container) return;
-      container.innerHTML = '';
-      const visibleStories = getFilteredRoadtripStories();
-      if (visibleStories.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 p-3 bg-slate-950 rounded-xl border border-slate-800">Ingen steder i denne kategori i nærheden endnu.</div>`;
-        return;
-      }
-      visibleStories.forEach((st) => {
-        const idx = roadtripStories.findIndex(item => item.id === st.id);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isCurrent = idx === currentStoryIdx;
-        btn.className = `w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
-          isCurrent
-            ? 'bg-cyan-950/40 border-cyan-500/50 text-white'
-            : 'bg-slate-950 border-slate-800 hover:bg-slate-800/80 text-slate-200'
-        }`;
-        btn.innerHTML = `
-          <div class="min-w-0">
-            <div class="text-xs font-bold truncate">${st.title}</div>
-            <div class="text-[11px] text-slate-400">${st.category} • ${st.simDistance}</div>
-          </div>
-          <span class="text-xs font-bold text-cyan-300 shrink-0">🔊 Fortæl</span>
-        `;
-        btn.onclick = () => {
-          currentStoryIdx = idx;
-          renderActiveStory();
-          renderRoadtripStoriesList();
-          speakCurrentStory();
-        };
-        container.appendChild(btn);
-      });
-    }
-
-    function cycleSimulatedStop() {
-      const visibleStories = getFilteredRoadtripStories();
-      const pool = visibleStories.length > 0 ? visibleStories : roadtripStories;
-      const currentPosInPool = pool.findIndex(s => s.id === roadtripStories[currentStoryIdx]?.id);
-      const nextInPool = pool[(currentPosInPool + 1) % pool.length];
-      currentStoryIdx = roadtripStories.findIndex(s => s.id === nextInPool.id);
-      const item = roadtripStories[currentStoryIdx];
-      renderActiveStory(item.simDistance);
-      renderRoadtripStoriesList();
-      if (autoNarrateEnabled) {
-        speakCurrentStory();
-      }
-    }
-
+// ... existing code ... -->
     function toggleAutoNarrate() {
       autoNarrateEnabled = !autoNarrateEnabled;
       const btn = document.getElementById('auto-narrate-btn');
@@ -3196,9 +2728,108 @@
       }
     }
 
+    async function handleResolvedCoordinates(latitude, longitude, sourceLabel = 'GPS') {
+      const statusEl = document.getElementById('roadtrip-gps-status');
+      if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 3) {
+        lastFetchedGpsCoords = { lat: latitude, lon: longitude };
+        await fetchRealNearbyPlaces(latitude, longitude);
+      }
+
+      roadtripStories.forEach(st => {
+        if (typeof st.lat === 'number' && typeof st.lon === 'number') {
+          const km = haversineKm(latitude, longitude, st.lat, st.lon);
+          st.distKm = km;
+          st.simDistance = formatDistanceKm(km);
+        }
+      });
+      roadtripStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
+
+      const pool = getFilteredRoadtripStories();
+      const candidatePool = pool.length > 0 ? pool : roadtripStories;
+      const nearestItem = candidatePool[0];
+      if (!nearestItem) return;
+
+      currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
+      const distLabel = nearestItem.simDistance;
+
+      if (statusEl) {
+        statusEl.textContent = `Aktiv (${sourceLabel}) • Nærmeste: ${nearestItem.title} (${distLabel})`;
+      }
+      renderActiveStory(distLabel);
+      renderRoadtripStoriesList();
+
+      if (autoNarrateEnabled && (nearestItem.distKm || 999) <= 5 && !announcedStoryIds.has(nearestItem.id)) {
+        announcedStoryIds.add(nearestItem.id);
+        speakCurrentStory();
+      }
+    }
+
+    async function fallbackToIpLocation(reasonText = '') {
+      const statusEl = document.getElementById('roadtrip-gps-status');
+      if (statusEl) {
+        statusEl.textContent = `📡 ${reasonText ? reasonText + ' – ' : ''}finder bilens område via netværk...`;
+      }
+      try {
+        const res = await fetch('https://ipapi.co/json/');
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+            await handleResolvedCoordinates(data.latitude, data.longitude, data.city || 'Netværk');
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const res2 = await fetch('https://ipwho.is/');
+        if (res2.ok) {
+          const data2 = await res2.json();
+          if (typeof data2.latitude === 'number' && typeof data2.longitude === 'number') {
+            await handleResolvedCoordinates(data2.latitude, data2.longitude, data2.city || 'Netværk');
+            return;
+          }
+        }
+      } catch (_) {}
+
+      if (statusEl) {
+        statusEl.textContent = '⚠️ Kunne ikke hente automatisk position – skriv dit bynavn i feltet herunder.';
+      }
+    }
+
+    async function searchManualAreaPlaces() {
+      const input = document.getElementById('manual-area-input');
+      const query = (input?.value || '').trim();
+      if (!query) return;
+      const statusEl = document.getElementById('roadtrip-gps-status');
+      if (statusEl) statusEl.textContent = `🔍 Søger efter "${query}"...`;
+
+      try {
+        const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=dk&q=${encodeURIComponent(query)}`;
+        const res = await fetch(geoUrl);
+        if (res.ok) {
+          const items = await res.json();
+          if (items && items.length > 0) {
+            const lat = parseFloat(items[0].lat);
+            const lon = parseFloat(items[0].lon);
+            lastFetchedGpsCoords = null;
+            await handleResolvedCoordinates(lat, lon, query);
+            return;
+          }
+        }
+        if (statusEl) statusEl.textContent = `⚠️ Fandt ikke stedet "${query}" – prøv et andet bynavn.`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `⚠️ Søgefejl: ${err.message}`;
+      }
+    }
+
     function toggleGpsStoryGuide() {
       const statusEl = document.getElementById('roadtrip-gps-status');
       const btn = document.getElementById('gps-guide-btn');
+
+      if (gpsFallbackTimer) {
+        clearTimeout(gpsFallbackTimer);
+        gpsFallbackTimer = null;
+      }
 
       if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
@@ -3209,55 +2840,55 @@
         return;
       }
 
+      btn.textContent = '⏹️ Stop GPS';
+      statusEl.textContent = '⏳ Finder bilens position...';
+
       if (!('geolocation' in navigator)) {
-        statusEl.textContent = 'Enheden understøtter ikke GPS.';
+        fallbackToIpLocation('Ingen browser-GPS');
         return;
       }
 
-      statusEl.textContent = 'Søger efter bilens GPS-position...';
-      btn.textContent = '⏹️ Stop GPS';
+      let gotFix = false;
+
+      // Fallback efter 4.5 sek hvis bilens browser ikke svarer på geolocation
+      gpsFallbackTimer = setTimeout(() => {
+        if (!gotFix) {
+          fallbackToIpLocation('GPS tog for lang tid');
+        }
+      }, 4500);
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          gotFix = true;
+          if (gpsFallbackTimer) {
+            clearTimeout(gpsFallbackTimer);
+            gpsFallbackTimer = null;
+          }
+          await handleResolvedCoordinates(pos.coords.latitude, pos.coords.longitude, 'GPS');
+        },
+        async (err) => {
+          if (!gotFix) {
+            if (gpsFallbackTimer) {
+              clearTimeout(gpsFallbackTimer);
+              gpsFallbackTimer = null;
+            }
+            await fallbackToIpLocation(`GPS blokeret (${err.message || 'afvist'})`);
+          }
+        },
+        { enableHighAccuracy: false, maximumAge: 60000, timeout: 4500 }
+      );
 
       gpsWatchId = navigator.geolocation.watchPosition(
         async (pos) => {
-          const { latitude, longitude } = pos.coords;
-
-          if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 5) {
-            lastFetchedGpsCoords = { lat: latitude, lon: longitude };
-            await fetchRealNearbyPlaces(latitude, longitude);
+          gotFix = true;
+          if (gpsFallbackTimer) {
+            clearTimeout(gpsFallbackTimer);
+            gpsFallbackTimer = null;
           }
-
-          roadtripStories.forEach(st => {
-            if (typeof st.lat === 'number' && typeof st.lon === 'number') {
-              const km = haversineKm(latitude, longitude, st.lat, st.lon);
-              st.distKm = km;
-              st.simDistance = formatDistanceKm(km);
-            }
-          });
-          roadtripStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
-
-          const pool = getFilteredRoadtripStories();
-          const candidatePool = pool.length > 0 ? pool : roadtripStories;
-          const nearestItem = candidatePool[0];
-          if (!nearestItem) return;
-
-          currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
-          const distLabel = nearestItem.simDistance;
-
-          statusEl.textContent = `Aktiv GPS • Nærmeste sted: ${nearestItem.title} (${distLabel})`;
-          renderActiveStory(distLabel);
-          renderRoadtripStoriesList();
-
-          if (autoNarrateEnabled && (nearestItem.distKm || 999) <= 5 && !announcedStoryIds.has(nearestItem.id)) {
-            announcedStoryIds.add(nearestItem.id);
-            speakCurrentStory();
-          }
+          await handleResolvedCoordinates(pos.coords.latitude, pos.coords.longitude, 'GPS');
         },
-        (err) => {
-          gpsWatchId = null;
-          btn.textContent = '📍 Start GPS-guide';
-          statusEl.textContent = `Kunne ikke hente GPS (${err.message}) – tjek at lokation er tilladt i browseren.`;
-        },
-        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
       );
     }
 
