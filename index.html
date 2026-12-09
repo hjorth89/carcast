@@ -2646,24 +2646,14 @@
     // =========================================================================
     const fallbackRoadtripStories = [
       {
-        id: 'storebaelt',
-        title: 'Storebæltsforbindelsen',
-        category: 'Bro & Vand',
+        id: 'waiting-gps',
+        title: 'Tryk på "Start GPS-guide" for lokale steder',
+        category: 'GPS Klar',
         isSpooky: false,
-        lat: 55.335,
-        lon: 10.995,
-        simDistance: 'Venter på GPS',
-        story: 'Med sine 18 kilometer forbinder Storebæltsforbindelsen Sjælland og Fyn og rummer både en af verdens længste hængebroer for vejtrafik og en undersøisk jernbanetunnel.'
-      },
-      {
-        id: 'dragsholm-slot',
-        title: 'Dragsholm Slot & Hvide Dame',
-        category: '👻 Uhygge & Sagn',
-        isSpooky: true,
-        lat: 55.761,
-        lon: 11.404,
-        simDistance: 'Venter på GPS',
-        story: 'Bag Dragsholms tykke mure knytter der sig et af Danmarks mest kendte spøgelsessagn: historien om den hvide dame og et indmuret skeletfund fra middelalderen, som stadig giver gåsehud i tusmørket.'
+        lat: null,
+        lon: null,
+        simDistance: 'Afventer GPS',
+        story: 'Når GPS-guiden startes, henter CarCast automatisk rigtige lokale seværdigheder, historie og fortællinger fra dit nuværende område.'
       }
     ];
 
@@ -2672,17 +2662,33 @@
         id: 'fallback-charger',
         type: 'charger',
         typeLabel: '⚡ Ladestation',
-        name: 'Søg nærmeste Tesla Supercharger / Lynlader',
-        meta: 'Start GPS-guide for at hente nærmeste ladestandere automatisk',
-        query: 'Tesla Supercharger naer mig'
+        name: 'Nærmeste Tesla Supercharger / Lynlader',
+        meta: 'Start GPS-guide eller tryk Send til kort for at se ladestandere nær dig',
+        query: 'Tesla Supercharger'
+      },
+      {
+        id: 'fallback-view',
+        type: 'view',
+        typeLabel: '🌄 Udsigtspunkt',
+        name: 'Udsigtspunkt & natur i nærheden',
+        meta: 'Find naturskønne udsigtspunkter omkring din position',
+        query: 'Udsigtspunkt'
+      },
+      {
+        id: 'fallback-playground',
+        type: 'playground',
+        typeLabel: '🛝 Legeplads',
+        name: 'Legeplads i nærheden',
+        meta: 'Find nærmeste legeplads til en pause',
+        query: 'Legeplads'
       },
       {
         id: 'fallback-coffee',
         type: 'coffee',
         typeLabel: '☕ Kaffestop',
-        name: 'Søg nærmeste café & bageri',
-        meta: 'Start GPS-guide for at hente kaffestop i nærheden',
-        query: 'Cafe og bageri naer mig'
+        name: 'Café & bageri i nærheden',
+        meta: 'Find nærmeste kaffestop eller bager',
+        query: 'Cafe bageri'
       }
     ];
 
@@ -2784,8 +2790,221 @@
       isFetchingNearbyPlaces = true;
       const statusEl = document.getElementById('roadtrip-gps-status');
       if (statusEl) {
-        statusEl.textContent = '🔍 Henter ægte seværdigheder, historiske steder og stop omkring din GPS-position...';
+        statusEl.textContent = '🔍 Henter lokale steder og stop omkring bilens GPS-position...';
       }
+
+      const discoveredStories = [];
+      const discoveredStops = [];
+      const seenNames = new Set();
+
+      // 1. Lynhurtig dansk Wikipedia Geosearch (finder ægte lokale steder på < 0.4 sek)
+      try {
+        const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=25&format=json&origin=*`;
+        const geoRes = await fetch(wikiGeoUrl);
+        if (geoRes.ok) {
+          const geoJson = await geoRes.json();
+          const pages = geoJson?.query?.geosearch || [];
+
+          if (pages.length > 0) {
+            const pageIds = pages.map(p => p.pageid).join('|');
+            const extractUrl = `https://da.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=3&pageids=${pageIds}&format=json&origin=*`;
+            const extRes = await fetch(extractUrl);
+            const extJson = extRes.ok ? await extRes.json() : {};
+            const pagesMap = extJson?.query?.pages || {};
+
+            for (const p of pages) {
+              const title = (p.title || '').trim();
+              if (!title || seenNames.has(`wiki-${title}`)) continue;
+              seenNames.add(`wiki-${title}`);
+
+              const distKm = (p.dist || 0) / 1000;
+              const distText = formatDistanceKm(distKm);
+              const rawExtract = (pagesMap[p.pageid]?.extract || '').replace(/\s+/g, ' ').trim();
+              const isSpookyOrOld = /slot|ruin|bunker|voldsted|gravhøj|jættestue|kirke|kloster|herregård|fæstning|skanse|mose/i.test(title + ' ' + rawExtract);
+
+              let category = '📍 Lokalt sted';
+              if (/bunker|ruin|voldsted|skanse/i.test(title + ' ' + rawExtract)) {
+                category = '🏚️ Forladt / Historisk anlæg';
+              } else if (/slot|herregård|gravhøj|jættestue|kloster/i.test(title + ' ' + rawExtract)) {
+                category = '👻 Slot & Sagn';
+              } else if (/kirke|museum/i.test(title)) {
+                category = '🏛️ Kultur & Kirke';
+              } else if (/sø|skov|bakke|strand|å|fjord|park/i.test(title)) {
+                category = '🌲 Natur & Område';
+              }
+
+              discoveredStories.push({
+                id: `wiki-${p.pageid}`,
+                title,
+                category,
+                isSpooky: isSpookyOrOld,
+                lat: p.lat,
+                lon: p.lon,
+                distKm,
+                simDistance: distText,
+                story: rawExtract && rawExtract.length > 25
+                  ? rawExtract
+                  : `${title} ligger ${distText} fra din nuværende position og er et lokalt kendt sted i området.`
+              });
+            }
+          }
+        }
+      } catch (wikiErr) {
+        console.warn('Wikipedia geosearch fejl:', wikiErr);
+      }
+
+      // 2. Let Overpass-forespørgsel (kun 8 km radius) til lokale ladestandere, legepladser, udsigtspunkter & caféer
+      const lightOverpassQuery = `
+        [out:json][timeout:8];
+        (
+          node["amenity"="charging_station"](around:8000,${lat},${lon});
+          node["tourism"="viewpoint"]["name"](around:8000,${lat},${lon});
+          node["leisure"="playground"]["name"](around:6000,${lat},${lon});
+          node["amenity"~"cafe|bakery"]["name"](around:6000,${lat},${lon});
+        );
+        out body 40;
+      `;
+
+      const overpassEndpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+
+      for (const endpoint of overpassEndpoints) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: 'data=' + encodeURIComponent(lightOverpassQuery),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+
+          const data = await res.json();
+          for (const el of (data.elements || [])) {
+            const tags = el.tags || {};
+            if (!el.lat || !el.lon) continue;
+            const distKm = haversineKm(lat, lon, el.lat, el.lon);
+            const distText = formatDistanceKm(distKm);
+            const name = (tags.name || '').trim();
+
+            if (tags.amenity === 'charging_station') {
+              const chargerName = name || (tags.operator ? `${tags.operator} Ladestation` : 'Offentlig Ladestation');
+              const key = `ch-${chargerName}-${distKm.toFixed(1)}`;
+              if (!seenNames.has(key)) {
+                seenNames.add(key);
+                discoveredStops.push({
+                  id: `osm-ch-${el.id}`,
+                  type: 'charger',
+                  typeLabel: '⚡ Ladestation',
+                  name: `${chargerName} (${distText})`,
+                  meta: `${tags.operator ? tags.operator + ' • ' : ''}Afstand: ${distText}`,
+                  distKm,
+                  query: `${chargerName} ${el.lat},${el.lon}`
+                });
+              }
+            } else if (tags.tourism === 'viewpoint' && name && !seenNames.has(`vw-${name}`)) {
+              seenNames.add(`vw-${name}`);
+              discoveredStops.push({
+                id: `osm-vw-${el.id}`,
+                type: 'view',
+                typeLabel: '🌄 Udsigtspunkt',
+                name: `${name} (${distText})`,
+                meta: `Udsigtspunkt i nærheden • ${distText}`,
+                distKm,
+                query: `${name} ${el.lat},${el.lon}`
+              });
+            } else if (tags.leisure === 'playground' && name && !seenNames.has(`pg-${name}`)) {
+              seenNames.add(`pg-${name}`);
+              discoveredStops.push({
+                id: `osm-pg-${el.id}`,
+                type: 'playground',
+                typeLabel: '🛝 Legeplads',
+                name: `${name} (${distText})`,
+                meta: `Legeplads i nærheden • ${distText}`,
+                distKm,
+                query: `${name} ${el.lat},${el.lon}`
+              });
+            } else if ((tags.amenity === 'cafe' || tags.amenity === 'bakery') && name && !seenNames.has(`cf-${name}`)) {
+              seenNames.add(`cf-${name}`);
+              discoveredStops.push({
+                id: `osm-cf-${el.id}`,
+                type: 'coffee',
+                typeLabel: '☕ Kaffestop',
+                name: `${name} (${distText})`,
+                meta: `${tags.amenity === 'bakery' ? 'Bageri' : 'Café'} i nærheden • ${distText}`,
+                distKm,
+                query: `${name} ${el.lat},${el.lon}`
+              });
+            }
+          }
+          break;
+        } catch (_) {}
+      }
+
+      discoveredStories.sort((a, b) => a.distKm - b.distKm);
+      discoveredStops.sort((a, b) => a.distKm - b.distKm);
+
+      if (discoveredStories.length > 0) {
+        roadtripStories = discoveredStories;
+        currentStoryIdx = 0;
+      }
+
+      if (discoveredStops.length > 0) {
+        stopIdeas = discoveredStops;
+      } else {
+        // Hvis Overpass var optaget, lav direkte koordinat-baserede søgestop omkring bilens præcise GPS
+        stopIdeas = [
+          {
+            id: 'gps-charger',
+            type: 'charger',
+            typeLabel: '⚡ Ladestation',
+            name: 'Ladestationer lige omkring dig',
+            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+            query: `Tesla Supercharger ladestation near ${lat},${lon}`
+          },
+          {
+            id: 'gps-view',
+            type: 'view',
+            typeLabel: '🌄 Udsigtspunkt',
+            name: 'Udsigtspunkter lige omkring dig',
+            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+            query: `udsigtspunkt near ${lat},${lon}`
+          },
+          {
+            id: 'gps-playground',
+            type: 'playground',
+            typeLabel: '🛝 Legeplads',
+            name: 'Legepladser lige omkring dig',
+            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+            query: `legeplads near ${lat},${lon}`
+          },
+          {
+            id: 'gps-coffee',
+            type: 'coffee',
+            typeLabel: '☕ Kaffestop',
+            name: 'Café & bageri lige omkring dig',
+            meta: `Søg direkte omkring ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+            query: `cafe bageri near ${lat},${lon}`
+          }
+        ];
+      }
+
+      renderActiveStory();
+      renderRoadtripStoriesList();
+      renderStopIdeasList();
+
+      if (statusEl) {
+        statusEl.textContent = discoveredStories.length > 0
+          ? `✅ GPS aktiv • Fundet ${discoveredStories.length} steder inden for 10 km og ${stopIdeas.length} stop`
+          : `✅ GPS aktiv (${lat.toFixed(3)}, ${lon.toFixed(3)}) • Klar til stop-søgning`;
+      }
+
+      isFetchingNearbyPlaces = false;
+    }
 
       const overpassQuery = `
         [out:json][timeout:15];
@@ -3225,13 +3444,13 @@
 
           // Opdater afstande løbende til alle fundne steder
           roadtripStories.forEach(st => {
-            const km = haversineKm(latitude, longitude, st.lat, st.lon);
-            st.distKm = km;
-            st.simDistance = formatDistanceKm(km);
+            if (typeof st.lat === 'number' && typeof st.lon === 'number') {
+              const km = haversineKm(latitude, longitude, st.lat, st.lon);
+              st.distKm = km;
+              st.simDistance = formatDistanceKm(km);
+            }
           });
-          roadtripStories.sort((a, b) => (a.distKm || 999) - (b.distKm || 999));
-
-          const pool = getFilteredRoadtripStories();
+          roadtripStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
           const candidatePool = pool.length > 0 ? pool : roadtripStories;
           const nearestItem = candidatePool[0];
           if (!nearestItem) return;
