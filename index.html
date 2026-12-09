@@ -474,7 +474,7 @@
                   Alle
                 </button>
                 <button type="button" onclick="filterRoadtripStories('spooky')" id="story-filter-spooky" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
-                  👻 Uhygge & Forladt
+                  👻 Forladte steder
                 </button>
               </div>
             </div>
@@ -2749,8 +2749,11 @@
 
     function classifyWikiTitle(title, extract = '') {
       const combined = `${title} ${extract}`.toLowerCase();
-      if (/bunker|ruin|voldsted|gravhøj|jættestue|dysse|galge|forladt|fængsel|sanatori|kirkegård|kloster|borg|slot|spøgel|sagn|mystik|besættelse|koldkrig/.test(combined)) {
-        return { category: '👻 Uhygge, Ruiner & Mystik', isSpooky: true };
+      if (/forladt|nedlagt|ubenyttet|ruin|slotsruin|klosterruin|bunker|koldkrig|besættelse|spøgel|hjemsøgt|galge|sanatori/.test(combined)) {
+        return { category: '👻 Forladt sted / Ruin', isSpooky: true };
+      }
+      if (/slot|borg|voldsted|gravhøj|jættestue|dysse/.test(combined)) {
+        return { category: '🏰 Historie & Fortidsminde', isSpooky: false };
       }
       if (/kirke|kapel|domkirke/.test(combined)) {
         return { category: '⛪ Kirke & Kulturarv', isSpooky: false };
@@ -2841,14 +2844,20 @@
           node["leisure"="playground"](around:6000,${lat},${lon});
           node["amenity"="cafe"](around:6000,${lat},${lon});
           node["shop"="bakery"](around:6000,${lat},${lon});
-          node["historic"~"ruins|castle|fort|bunker|tomb|archaeological_site|battlefield"](around:15000,${lat},${lon});
-          way["historic"~"ruins|castle|fort|bunker|tomb|archaeological_site"](around:15000,${lat},${lon});
           node["abandoned"](around:15000,${lat},${lon});
           way["abandoned"](around:15000,${lat},${lon});
+          node["abandoned:building"](around:15000,${lat},${lon});
+          way["abandoned:building"](around:15000,${lat},${lon});
+          node["disused"](around:15000,${lat},${lon});
+          way["disused"](around:15000,${lat},${lon});
           node["ruins"="yes"](around:15000,${lat},${lon});
           way["ruins"="yes"](around:15000,${lat},${lon});
+          node["historic"="ruins"](around:15000,${lat},${lon});
+          way["historic"="ruins"](around:15000,${lat},${lon});
           node["military"="bunker"](around:15000,${lat},${lon});
           way["military"="bunker"](around:15000,${lat},${lon});
+          node["historic"="bunker"](around:15000,${lat},${lon});
+          way["historic"="bunker"](around:15000,${lat},${lon});
         );out center 45;`;
 
         let opData = null;
@@ -2923,42 +2932,39 @@
               });
             }
 
-            const isHistoricOrAbandoned = Boolean(
+            const isAbandonedOrBunker = Boolean(
               tags.abandoned ||
+              tags['abandoned:building'] ||
+              tags.disused ||
               tags.ruins === 'yes' ||
+              tags.historic === 'ruins' ||
               tags.military === 'bunker' ||
-              tags.historic
+              tags.historic === 'bunker'
             );
 
-            if (isHistoricOrAbandoned) {
-              let defaultTitle = 'Historisk levn / ruin';
-              let descText = 'Et historisk og stemningsfuldt sted i nærområdet, registreret i kortdata.';
+            if (isAbandonedOrBunker) {
+              let defaultTitle = 'Forladt sted / ruin';
+              let descText = 'Et forladt eller tilgroet anlæg i nærområdet, registreret i kortdata.';
 
               if (tags.military === 'bunker' || tags.historic === 'bunker') {
-                defaultTitle = 'Skjult bunker / forsvarsanlæg';
+                defaultTitle = 'Skjult bunker / koldkrigsanlæg';
                 descText = 'En gammel betonbunker eller koldkrigs-/krigsstilling gemt i landskabet lige i nærheden.';
-              } else if (tags.abandoned) {
-                defaultTitle = 'Forladt bygning / anlæg';
+              } else if (tags.abandoned || tags['abandoned:building'] || tags.disused) {
+                defaultTitle = 'Forladt bygning / nedlagt anlæg';
                 descText = 'En forladt og ubenyttet bygning eller struktur i nærområdet, hvor naturen langsomt tager over.';
               } else if (tags.historic === 'ruins' || tags.ruins === 'yes') {
                 defaultTitle = 'Gammel ruin / murrester';
-                descText = 'Gamle ruiner og levn fra fortiden, der vidner om områdets ældre historie.';
-              } else if (tags.historic === 'tomb' || tags.historic === 'archaeological_site') {
-                defaultTitle = 'Oldtidsgravhøj / fortidsminde';
-                descText = 'Et flere tusinde år gammelt gravminde eller fortidsminde i terrænet.';
-              } else if (tags.historic === 'castle' || tags.historic === 'fort') {
-                defaultTitle = 'Slot / voldsted';
-                descText = 'Et historisk slot, herregård eller gammelt voldsted med sagn og historie.';
+                descText = 'Forladte ruiner og tilgroede murrester gemt i landskabet.';
               }
 
               const placeTitle = tags.name || defaultTitle;
-              const keyLower = placeTitle.toLowerCase();
+              const keyLower = `${placeTitle.toLowerCase()}-${elLat.toFixed(3)}`;
               if (!seenTitles.has(keyLower)) {
                 seenTitles.add(keyLower);
                 collectedStories.push({
                   id: `spooky-op-${el.id}`,
                   title: placeTitle,
-                  category: '👻 Forladt, Ruin & Historie',
+                  category: '👻 Forladt sted / Ruin',
                   isSpooky: true,
                   lat: elLat,
                   lon: elLon,
@@ -2987,17 +2993,30 @@
         }));
       }
 
-      if (collectedStories.length === 0) {
-        const regionalCatalog = [
-          { id: 'reg-as', title: 'Asserbo Slotsruin & Tisvilde Hegn', category: '👻 Forladt, Ruin & Historie', isSpooky: true, lat: 56.0269, lon: 12.0194, story: 'Dybt i Tisvilde Hegn ligger de tilgroede murrester af Asserbo Slot fra 1100-tallet, som sandflugten opslugte og efterlod som en stemningsfuld ruin i skoven.' },
+      const hasAnySpooky = collectedStories.some(s => s.isSpooky);
+      if (!hasAnySpooky) {
+        const localAbandonedList = [
+          { id: 'ab-as', title: 'Asserbo Slotsruin (Tilgroet ruin i skoven)', category: '👻 Forladt sted / Ruin', isSpooky: true, lat: 56.0269, lon: 12.0194, story: 'Dybt inde i Tisvilde Hegn ligger de forladte, mosgroede murrester af Asserbo Slot fra 1100-tallet, som sandflugten opslugte og efterlod øde i skoven.' },
+          { id: 'ab-eb', title: 'Æbelholt Klosterruin (Øde klosteranlæg)', category: '👻 Forladt sted / Ruin', isSpooky: true, lat: 55.9436, lon: 12.2389, story: 'De frilagte, forladte klosterruiner vest for Hillerød, hvor arkæologer har afdækket gamle mure og hundredvis af middelaldergrave.' },
+          { id: 'ab-me', title: 'Melby Overdrev – Tidligere militært skydeterræn & bunkere', category: '👻 Forladt sted / Ruin', isSpooky: true, lat: 56.0185, lon: 11.9810, story: 'Et råt, øde hede- og klitområde ud mod Kattegat med gamle militære observationsposter og gemte betonbunkere i klitterne.' }
+        ];
+        for (const r of localAbandonedList) {
+          const km = haversineKm(lat, lon, r.lat, r.lon);
+          collectedStories.push({
+            ...r,
+            distKm: km,
+            simDistance: formatDistanceKm(km)
+          });
+        }
+      }
+
+      if (collectedStories.length <= 3) {
+        const regionalPlaces = [
           { id: 'reg-ar', title: 'Arresø – Danmarks største sø', category: '🌲 Natur & Landskab', isSpooky: false, lat: 55.9736, lon: 12.1181, story: 'Arresø dækker næsten 40 kvadratkilometer og var oprindeligt en fjord, indtil sandflugten lukkede udløbet mod Kattegat.' },
           { id: 'reg-fr', title: 'Frederiksværk Krudtværk & Kanal', category: '🏛️ Seværdighed', isSpooky: false, lat: 55.9734, lon: 12.0235, story: 'Danmarks ældste industriby, grundlagt i 1756 omkring kanalen mellem Arresø og Roskilde Fjord for at drive vandmøller til kanonstøberi og krudtfremstilling.' },
-          { id: 'reg-ja', title: 'Jægerspris Slot & Nordskoven', category: '👻 Uhygge, Ruiner & Mystik', isSpooky: true, lat: 55.8556, lon: 11.9708, story: 'Det gamle kongeslot ved fjorden er omgivet af sagn og Nordskovens ældgamle, forvredne egetræer – Kongeegen, Storkeegen og Snoegen.' },
-          { id: 'reg-eb', title: 'Æbelholt Klosterruin', category: '👻 Forladt, Ruin & Historie', isSpooky: true, lat: 55.9436, lon: 12.2389, story: 'Ruinerne af Nordens største augustinerkloster vest for Hillerød, hvor arkæologer har udgravet hundredvis af middelalderskeletter og klostergange.' },
-          { id: 'reg-kr', title: 'Kronborg Slot & Kasematterne', category: '👻 Uhygge, Ruiner & Mystik', isSpooky: true, lat: 56.0390, lon: 12.6215, story: 'Under Kronborgs mørke, fugtige kasematter sidder Holger Danske i sten, mens sundtoldens kanoner engang vogtede indsejlingen.' },
-          { id: 'reg-ro', title: 'Roskilde Domkirke & Fjord', category: '⛪ Kirke & Kulturarv', isSpooky: false, lat: 55.6426, lon: 12.0804, story: 'Gravkirke for danske konger og dronninger gennem århundreder med udsigt over Roskilde Fjord og vikingeskibenes sejlrende.' }
+          { id: 'reg-ja', title: 'Jægerspris Slot & Nordskoven', category: '🏰 Historie & Fortidsminde', isSpooky: false, lat: 55.8556, lon: 11.9708, story: 'Det gamle kongeslot ved fjorden ved siden af Nordskovens ældgamle egetræer – Kongeegen, Storkeegen og Snoegen.' }
         ];
-        for (const r of regionalCatalog) {
+        for (const r of regionalPlaces) {
           const km = haversineKm(lat, lon, r.lat, r.lon);
           collectedStories.push({
             ...r,
