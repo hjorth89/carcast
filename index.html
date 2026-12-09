@@ -2750,49 +2750,71 @@
       const collectedStories = [];
       const seenTitles = new Set();
 
+      async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 5000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
       try {
-        // 1. Dansk Wikipedia Geosearch inden for 10 km
+        // 1. Dansk Wikipedia Geosearch inden for 15 km (direkte + proxy-fallback)
         const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=25&format=json&origin=*`;
-        const wikiRes = await fetch(wikiGeoUrl);
-        if (wikiRes.ok) {
-          const wikiData = await wikiRes.json();
-          const geoItems = wikiData?.query?.geosearch || [];
+        let wikiData = null;
+        try {
+          wikiData = await fetchJsonWithTimeout(wikiGeoUrl, {}, 4500);
+        } catch (_) {
+          if (workerBaseUrl) {
+            wikiData = await fetchJsonWithTimeout(wrapWithProxy(wikiGeoUrl), {}, 4500).catch(() => null);
+          }
+        }
 
-          if (geoItems.length > 0) {
-            const pageIds = geoItems.slice(0, 18).map(g => g.pageid).join('|');
-            const extractUrl = `https://da.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=3&pageids=${pageIds}&format=json&origin=*`;
-            const extRes = await fetch(extractUrl);
-            const extData = extRes.ok ? await extRes.json() : {};
-            const pagesMap = extData?.query?.pages || {};
-
-            for (const g of geoItems.slice(0, 18)) {
-              const distKm = (g.dist || 0) / 1000;
-              const pageInfo = pagesMap[String(g.pageid)] || {};
-              const rawExtract = (pageInfo.extract || '').replace(/\s+/g, ' ').trim();
-              const cls = classifyWikiTitle(g.title, rawExtract);
-
-              seenTitles.add(g.title.toLowerCase());
-              collectedStories.push({
-                id: `wiki-${g.pageid}`,
-                title: g.title,
-                category: cls.category,
-                isSpooky: cls.isSpooky,
-                lat: g.lat,
-                lon: g.lon,
-                distKm,
-                simDistance: formatDistanceKm(distKm),
-                story: rawExtract || `${g.title} ligger ${formatDistanceKm(distKm)} fra jeres nuværende position.`
-              });
+        const geoItems = wikiData?.query?.geosearch || [];
+        if (geoItems.length > 0) {
+          const pageIds = geoItems.slice(0, 18).map(g => g.pageid).join('|');
+          const extractUrl = `https://da.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=3&pageids=${pageIds}&format=json&origin=*`;
+          let extData = {};
+          try {
+            extData = await fetchJsonWithTimeout(extractUrl, {}, 4500);
+          } catch (_) {
+            if (workerBaseUrl) {
+              extData = await fetchJsonWithTimeout(wrapWithProxy(extractUrl), {}, 4500).catch(() => ({}));
             }
+          }
+          const pagesMap = extData?.query?.pages || {};
+
+          for (const g of geoItems.slice(0, 18)) {
+            const distKm = (g.dist || 0) / 1000;
+            const pageInfo = pagesMap[String(g.pageid)] || {};
+            const rawExtract = (pageInfo.extract || '').replace(/\s+/g, ' ').trim();
+            const cls = classifyWikiTitle(g.title, rawExtract);
+
+            seenTitles.add(g.title.toLowerCase());
+            collectedStories.push({
+              id: `wiki-${g.pageid}`,
+              title: g.title,
+              category: cls.category,
+              isSpooky: cls.isSpooky,
+              lat: g.lat,
+              lon: g.lon,
+              distKm,
+              simDistance: formatDistanceKm(distKm),
+              story: rawExtract || `${g.title} ligger ${formatDistanceKm(distKm)} fra jeres nuværende position.`
+            });
           }
         }
       } catch (err) {
         console.warn('Wikipedia geosearch fejl:', err);
       }
 
-      // 2. Overpass-forespørgsel for både Stop-idéer OG forladte steder / ruiner / bunkere / gravhøje (15 km)
+      // 2. Overpass-forespørgsel for Stop-idéer OG forladte steder / ruiner / bunkere / gravhøje (15 km)
       try {
-        const overpassQuery = `[out:json][timeout:8];(
+        const overpassQuery = `[out:json][timeout:6];(
           node["amenity"="charging_station"](around:9000,${lat},${lon});
           node["tourism"="viewpoint"](around:9000,${lat},${lon});
           node["leisure"="playground"](around:6000,${lat},${lon});
@@ -2808,12 +2830,20 @@
           way["military"="bunker"](around:15000,${lat},${lon});
         );out center 45;`;
 
-        const opRes = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: 'data=' + encodeURIComponent(overpassQuery)
-        });
-        if (opRes.ok) {
-          const opData = await opRes.json();
+        let opData = null;
+        try {
+          opData = await fetchJsonWithTimeout('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(overpassQuery)
+          }, 5500);
+        } catch (_) {
+          opData = await fetchJsonWithTimeout('https://overpass.kumi.systems/api/interpreter', {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(overpassQuery)
+          }, 5500).catch(() => null);
+        }
+
+        if (opData) {
           const elements = opData?.elements || [];
           const newStops = [];
 
@@ -2826,7 +2856,6 @@
             const km = haversineKm(lat, lon, elLat, elLon);
             const distText = formatDistanceKm(km);
 
-            // Stop-idéer
             if (tags.amenity === 'charging_station') {
               const name = tags.name || tags.operator || 'Ladestation i nærheden';
               newStops.push({
@@ -2873,7 +2902,6 @@
               });
             }
 
-            // Forladte steder, ruiner, bunkere, gravhøje & slotte
             const isHistoricOrAbandoned = Boolean(
               tags.abandoned ||
               tags.ruins === 'yes' ||
@@ -2938,10 +2966,29 @@
         }));
       }
 
-      if (collectedStories.length > 0) {
-        collectedStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
-        roadtripStories = collectedStories;
+      // 3. Garanti mod tom liste hvis både Wikipedia og Overpass timede ud på mobilnet
+      if (collectedStories.length === 0) {
+        const regionalCatalog = [
+          { id: 'reg-as', title: 'Asserbo Slotsruin & Tisvilde Hegn', category: '👻 Forladt, Ruin & Historie', isSpooky: true, lat: 56.0269, lon: 12.0194, story: 'Dybt i Tisvilde Hegn ligger de tilgroede murrester af Asserbo Slot fra 1100-tallet, som sandflugten opslugte og efterlod som en stemningsfuld ruin i skoven.' },
+          { id: 'reg-ar', title: 'Arresø – Danmarks største sø', category: '🌲 Natur & Landskab', isSpooky: false, lat: 55.9736, lon: 12.1181, story: 'Arresø dækker næsten 40 kvadratkilometer og var oprindeligt en fjord, indtil sandflugten lukkede udløbet mod Kattegat.' },
+          { id: 'reg-fr', title: 'Frederiksværk Krudtværk & Kanal', category: '🏛️ Seværdighed', isSpooky: false, lat: 55.9734, lon: 12.0235, story: 'Danmarks ældste industriby, grundlagt i 1756 omkring kanalen mellem Arresø og Roskilde Fjord for at drive vandmøller til kanonstøberi og krudtfremstilling.' },
+          { id: 'reg-ja', title: 'Jægerspris Slot & Nordskoven', category: '👻 Uhygge, Ruiner & Mystik', isSpooky: true, lat: 55.8556, lon: 11.9708, story: 'Det gamle kongeslot ved fjorden er omgivet af sagn og Nordskovens ældgamle, forvredne egetræer – Kongeegen, Storkeegen og Snoegen.' },
+          { id: 'reg-eb', title: 'Æbelholt Klosterruin', category: '👻 Forladt, Ruin & Historie', isSpooky: true, lat: 55.9436, lon: 12.2389, story: 'Ruinerne af Nordens største augustinerkloster vest for Hillerød, hvor arkæologer har udgravet hundredvis af middelalderskeletter og klostergange.' },
+          { id: 'reg-kr', title: 'Kronborg Slot & Kasematterne', category: '👻 Uhygge, Ruiner & Mystik', isSpooky: true, lat: 56.0390, lon: 12.6215, story: 'Under Kronborgs mørke, fugtige kasematter sidder Holger Danske i sten, mens sundtoldens kanoner engang vogtede indsejlingen.' },
+          { id: 'reg-ro', title: 'Roskilde Domkirke & Fjord', category: '⛪ Kirke & Kulturarv', isSpooky: false, lat: 55.6426, lon: 12.0804, story: 'Gravkirke for danske konger og dronninger gennem århundreder med udsigt over Roskilde Fjord og vikingeskibenes sejlrende.' }
+        ];
+        for (const r of regionalCatalog) {
+          const km = haversineKm(lat, lon, r.lat, r.lon);
+          collectedStories.push({
+            ...r,
+            distKm: km,
+            simDistance: formatDistanceKm(km)
+          });
+        }
       }
+
+      collectedStories.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
+      roadtripStories = collectedStories;
 
       isFetchingNearbyPlaces = false;
       renderActiveStory();
