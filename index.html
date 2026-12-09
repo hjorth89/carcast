@@ -505,7 +505,20 @@
           </div>
 
           <!-- Feedback ved afsendelse til kort -->
-          <div id="stop-nav-feedback" class="hidden bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 rounded-xl px-4 py-3 text-xs font-semibold"></div>
+          <div id="stop-nav-feedback" class="hidden bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 rounded-xl px-4 py-3 text-xs font-semibold space-y-2">
+            <div id="stop-nav-feedback-text"></div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a id="stop-nav-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-[11px] inline-block">
+                🗺️ Åbn i Google Maps
+              </a>
+              <button type="button" onclick="closeStopMapPreview()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px]">
+                Skjul kort
+              </button>
+            </div>
+            <div id="stop-map-embed-wrap" class="hidden pt-1">
+              <iframe id="stop-map-iframe" class="w-full h-48 rounded-xl border border-slate-700" src="about:blank" loading="lazy"></iframe>
+            </div>
+          </div>
 
           <!-- Liste over stop-idéer -->
           <div id="stop-ideas-list" class="space-y-3 max-h-[430px] overflow-y-auto pr-1"></div>
@@ -2754,6 +2767,7 @@
     const announcedStoryIds = new Set();
     let activeStopFilter = 'all';
     let speechFallbackTimer = null;
+    let fallbackTtsAudio = null;
 
     function setStorySpeechStatus(msg, isError = false) {
       const el = document.getElementById('story-speech-status');
@@ -2812,6 +2826,14 @@
         clearTimeout(speechFallbackTimer);
         speechFallbackTimer = null;
       }
+      if (fallbackTtsAudio) {
+        try {
+          fallbackTtsAudio.pause();
+          fallbackTtsAudio.removeAttribute('src');
+          fallbackTtsAudio.load();
+        } catch (_) {}
+        fallbackTtsAudio = null;
+      }
       if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
@@ -2820,20 +2842,70 @@
       setStorySpeechStatus('');
     }
 
-    function speakStoryText(text, titleLabel = 'Fortælling') {
-      if (!text) return;
-      if (speechFallbackTimer) {
-        clearTimeout(speechFallbackTimer);
-        speechFallbackTimer = null;
+    function splitTextForTtsChunks(text, maxLen = 170) {
+      const words = text.split(/\s+/);
+      const chunks = [];
+      let current = '';
+      for (const w of words) {
+        if ((current + ' ' + w).trim().length > maxLen && current) {
+          chunks.push(current.trim());
+          current = w;
+        } else {
+          current = (current + ' ' + w).trim();
+        }
+      }
+      if (current) chunks.push(current.trim());
+      return chunks;
+    }
+
+    function playCloudTtsFallback(text, titleLabel) {
+      const chunks = splitTextForTtsChunks(text, 170);
+      if (chunks.length === 0) return;
+
+      let idx = 0;
+      setStorySpeechStatus(`🔊 Læser højt (bil-lyd): ${titleLabel}`);
+
+      function playNextChunk() {
+        if (idx >= chunks.length) {
+          fallbackTtsAudio = null;
+          setStorySpeechStatus('');
+          return;
+        }
+        const chunkText = chunks[idx++];
+        const rawTtsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=da&q=${encodeURIComponent(chunkText)}`;
+        const ttsUrl = workerBaseUrl ? wrapWithProxy(rawTtsUrl) : rawTtsUrl;
+
+        const audio = new Audio(ttsUrl);
+        fallbackTtsAudio = audio;
+        audio.onended = () => {
+          if (fallbackTtsAudio === audio) {
+            playNextChunk();
+          }
+        };
+        audio.onerror = () => {
+          if (fallbackTtsAudio === audio) {
+            fallbackTtsAudio = null;
+            setStorySpeechStatus(`📖 Fortællingen vises på skærmen: "${titleLabel}" (lyd blokeret af netværk/enhed).`, true);
+          }
+        };
+        audio.play().catch(() => {
+          setStorySpeechStatus(`📖 Tryk på "Læs fortælling højt" igen eller læs teksten på skærmen.`, true);
+        });
       }
 
+      playNextChunk();
+    }
+
+    function speakStoryText(text, titleLabel = 'Fortælling') {
+      if (!text) return;
+      stopRoadtripSpeech();
+
       if (!('speechSynthesis' in window)) {
-        setStorySpeechStatus(`📖 Viser "${titleLabel}" (browseren understøtter ikke stemmeoplæsning på denne enhed).`, true);
+        playCloudTtsFallback(text, titleLabel);
         return;
       }
 
       try {
-        window.speechSynthesis.cancel();
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
@@ -2845,11 +2917,19 @@
         utter.rate = 1.0;
 
         let started = false;
+        let switchedToFallback = false;
+
         utter.onstart = () => {
+          if (switchedToFallback) return;
           started = true;
+          if (speechFallbackTimer) {
+            clearTimeout(speechFallbackTimer);
+            speechFallbackTimer = null;
+          }
           setStorySpeechStatus(`🔊 Læser højt: ${titleLabel}`);
         };
         utter.onend = () => {
+          if (switchedToFallback) return;
           if (speechFallbackTimer) {
             clearTimeout(speechFallbackTimer);
             speechFallbackTimer = null;
@@ -2857,25 +2937,27 @@
           setStorySpeechStatus('');
         };
         utter.onerror = () => {
+          if (switchedToFallback) return;
+          switchedToFallback = true;
           if (speechFallbackTimer) {
             clearTimeout(speechFallbackTimer);
             speechFallbackTimer = null;
           }
-          setStorySpeechStatus(`📖 Kunne ikke afspille stemmelyd her – læs fortællingen direkte på skærmen.`, true);
+          playCloudTtsFallback(text, titleLabel);
         };
 
         window.speechSynthesis.speak(utter);
 
+        // Tesla-browseren har ofte ingen lokale stemmer og udløser hverken onstart eller onerror
         speechFallbackTimer = setTimeout(() => {
-          const availableVoices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          if (!started && availableVoices.length === 0) {
-            setStorySpeechStatus(`📖 Ingen dansk/system-stemme fundet på denne skærm – fortællingen vises på skærmen.`, true);
-          } else if (!started) {
-            setStorySpeechStatus(`🔊 Starter stemmeoplæsning: ${titleLabel}`);
+          if (!started && !switchedToFallback) {
+            switchedToFallback = true;
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+            playCloudTtsFallback(text, titleLabel);
           }
-        }, 1200);
+        }, 900);
       } catch (_) {
-        setStorySpeechStatus(`📖 Fortælling klar på skærmen: ${titleLabel}`, true);
+        playCloudTtsFallback(text, titleLabel);
       }
     }
 
@@ -3029,10 +3111,28 @@
 
     function sendStopToNavigation(stop) {
       const feedbackEl = document.getElementById('stop-nav-feedback');
+      const feedbackTextEl = document.getElementById('stop-nav-feedback-text');
+      const externalLinkEl = document.getElementById('stop-nav-external-link');
+      const mapWrapEl = document.getElementById('stop-map-embed-wrap');
+      const mapIframeEl = document.getElementById('stop-map-iframe');
+
       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.query)}`;
+      const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(stop.query)}&output=embed`;
+
       feedbackEl.classList.remove('hidden');
-      feedbackEl.textContent = `🧭 Sendt til kort: "${stop.name}" – åbner rute i nyt faneblad, så føreren nemt kan følge den.`;
-      window.open(mapsUrl, '_blank');
+      feedbackTextEl.textContent = `🧭 Valgt stop: "${stop.name}" – vist på kortet herunder eller åbn i Google Maps.`;
+      externalLinkEl.href = mapsUrl;
+      mapWrapEl.classList.remove('hidden');
+      mapIframeEl.src = embedUrl;
+    }
+
+    function closeStopMapPreview() {
+      const feedbackEl = document.getElementById('stop-nav-feedback');
+      const mapWrapEl = document.getElementById('stop-map-embed-wrap');
+      const mapIframeEl = document.getElementById('stop-map-iframe');
+      if (mapIframeEl) mapIframeEl.src = 'about:blank';
+      if (mapWrapEl) mapWrapEl.classList.add('hidden');
+      if (feedbackEl) feedbackEl.classList.add('hidden');
     }
 
     function renderStopIdeasList() {
@@ -3055,13 +3155,19 @@
             </div>
             <p class="text-xs text-slate-400">${stop.meta}</p>
           </div>
-          <button class="touch-btn px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold shrink-0 transition">
+          <button type="button" class="touch-btn px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold shrink-0 transition">
             🧭 Send til kort
           </button>
         `;
         card.querySelector('button').onclick = () => sendStopToNavigation(stop);
         container.appendChild(card);
       });
+    }
+
+    if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
     }
 
     renderChannelList();
