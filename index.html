@@ -2642,7 +2642,9 @@
     // =========================================================================
     // KØRERUTE-FORTÆLLING ("Steder vi kører forbi") & STOP-IDÉER
     // =========================================================================
-    const roadtripStories = [
+    // KØRERUTE-FORTÆLLING ("Steder vi kører forbi") & STOP-IDÉER (ÆGTE GPS DATA)
+    // =========================================================================
+    const fallbackRoadtripStories = [
       {
         id: 'storebaelt',
         title: 'Storebæltsforbindelsen',
@@ -2650,38 +2652,8 @@
         isSpooky: false,
         lat: 55.335,
         lon: 10.995,
-        simDistance: '4,2 km fremme',
+        simDistance: 'Venter på GPS',
         story: 'Med sine 18 kilometer forbinder Storebæltsforbindelsen Sjælland og Fyn og rummer både en af verdens længste hængebroer for vejtrafik og en undersøisk jernbanetunnel.'
-      },
-      {
-        id: 'lillebaelt',
-        title: 'Den Gamle & Nye Lillebæltsbro',
-        category: 'Historie & Udsigt',
-        isSpooky: false,
-        lat: 55.518,
-        lon: 9.722,
-        simDistance: '11,8 km fremme',
-        story: 'Ved Lillebælt mødes to markante broer: den klassiske jernbane- og vejbro fra 1935 og motorvejsbroen fra 1970, hvor man kan gå helt op på broens top og se ud over vandet.'
-      },
-      {
-        id: 'moens-klint',
-        title: 'Møns Klint & Geocenter',
-        category: 'Natur & Geologi',
-        isSpooky: false,
-        lat: 54.964,
-        lon: 12.546,
-        simDistance: '18,5 km fremme',
-        story: 'De op til 128 meter høje hvide kridtklinter blev presset op af gletsjere under istiden og gemmer på fossiler, der er omkring 70 millioner år gamle.'
-      },
-      {
-        id: 'kronborg',
-        title: 'Kronborg Slot ved Øresund',
-        category: 'Kulturhistorie',
-        isSpooky: false,
-        lat: 56.039,
-        lon: 12.621,
-        simDistance: '24,0 km fremme',
-        story: 'Kronborg vogtede i århundreder over Øresundstolden på det snævreste sted mellem Danmark og Sverige – og er i hele verden kendt som rammen om Shakespeares Hamlet.'
       },
       {
         id: 'dragsholm-slot',
@@ -2690,75 +2662,32 @@
         isSpooky: true,
         lat: 55.761,
         lon: 11.404,
-        simDistance: '6,4 km fremme',
+        simDistance: 'Venter på GPS',
         story: 'Bag Dragsholms tykke mure knytter der sig et af Danmarks mest kendte spøgelsessagn: historien om den hvide dame og et indmuret skeletfund fra middelalderen, som stadig giver gåsehud i tusmørket.'
-      },
-      {
-        id: 'forladt-koldkrigs-bunker',
-        title: 'Forladte Koldkrigs-bunkere & Kystanlæg',
-        category: '🏚️ Forladt Sted',
-        isSpooky: true,
-        lat: 56.153,
-        lon: 10.214,
-        simDistance: '9,1 km fremme',
-        story: 'Langs flere kyster og øde skovstrækninger ligger forladte betonbunkere og overvågningsposter fra den kolde krig – tavse, fugtige levn fra en tid, hvor beredskabet var på højeste alarm.'
-      },
-      {
-        id: 'forladt-sanatorium',
-        title: 'Gamle Forladte Sanatorier & Øde Huse',
-        category: '🏚️ Forladt Sted',
-        isSpooky: true,
-        lat: 55.928,
-        lon: 12.299,
-        simDistance: '14,7 km fremme',
-        story: 'Dybt i skovbryn og udkantsområder findes forladte bygninger, hvor natur og mos langsomt overtager tomme gange og knuste ruder – steder der hurtigt får fantasien på overarbejde på en mørk køretur.'
-      },
-      {
-        id: 'moerke-moser-galgehoje',
-        title: 'Tågede Moser & Gamle Rettersteder',
-        category: '👻 Uhygge & Folketro',
-        isSpooky: true,
-        lat: 55.405,
-        lon: 10.388,
-        simDistance: '19,2 km fremme',
-        story: 'I folketroen var mørke moser og forblæste bakketoppe steder, man skyndte sig forbi efter solnedgang – både på grund af den tætte tåge og de gamle sagn om lygtemænd og urolige sjæle.'
       }
     ];
 
-    const stopIdeas = [
+    const fallbackStopIdeas = [
       {
-        id: 'sc-korsor',
+        id: 'fallback-charger',
         type: 'charger',
         typeLabel: '⚡ Ladestation',
-        name: 'Tesla Supercharger – Korsør / Halsskov',
-        meta: 'Hurtigladning tæt på motorvejen • Nem pause og toiletforhold',
-        query: 'Tesla Supercharger Korsoer'
+        name: 'Søg nærmeste Tesla Supercharger / Lynlader',
+        meta: 'Start GPS-guide for at hente nærmeste ladestandere automatisk',
+        query: 'Tesla Supercharger naer mig'
       },
       {
-        id: 'view-lillebaelt',
-        type: 'view',
-        typeLabel: '🌄 Udsigtspunkt',
-        name: 'Udsigt ved Lillebælt & Hindsgavl',
-        meta: 'Kort afstikker med udsigt over vand, skov og broerne',
-        query: 'Hindsgavl Udsigt Lillebaelt'
-      },
-      {
-        id: 'play-motorvej',
-        type: 'playground',
-        typeLabel: '🛝 Legeplads',
-        name: 'Grøn raste- & legeplads ved ruten',
-        meta: 'God benstrækker for børnene på længere strækninger',
-        query: 'Legeplads rasteplads Danmark'
-      },
-      {
-        id: 'coffee-bager',
+        id: 'fallback-coffee',
         type: 'coffee',
         typeLabel: '☕ Kaffestop',
-        name: 'Lokal kaffe & bageri tæt på ruten',
-        meta: 'Frisk kaffe og bagværk til at bryde turen op',
-        query: 'Kaffe og bageri naer mig'
+        name: 'Søg nærmeste café & bageri',
+        meta: 'Start GPS-guide for at hente kaffestop i nærheden',
+        query: 'Cafe og bageri naer mig'
       }
     ];
+
+    let roadtripStories = [...fallbackRoadtripStories];
+    let stopIdeas = [...fallbackStopIdeas];
 
     let currentStoryIdx = 0;
     let activeStoryFilter = 'all';
@@ -2768,6 +2697,13 @@
     let activeStopFilter = 'all';
     let speechFallbackTimer = null;
     let fallbackTtsAudio = null;
+    let lastFetchedGpsCoords = null;
+    let isFetchingNearbyPlaces = false;
+
+    function formatDistanceKm(km) {
+      if (!isFinite(km)) return '';
+      return km < 1 ? `${Math.round(km * 1000)} m væk` : `${km.toFixed(1).replace('.', ',')} km væk`;
+    }
 
     function setStorySpeechStatus(msg, isError = false) {
       const el = document.getElementById('story-speech-status');
@@ -2819,6 +2755,223 @@
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
         Math.sin(dLon / 2) * Math.sin(dLon / 2);
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function fetchWikipediaSummaryDa(title, lat, lon) {
+      try {
+        const geoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=2500&gslimit=3&format=json&origin=*`;
+        const geoRes = await fetch(geoUrl);
+        if (geoRes.ok) {
+          const geoJson = await geoRes.json();
+          const pages = geoJson?.query?.geosearch || [];
+          const match = pages.find(p => p.title.toLowerCase().includes(title.toLowerCase().split(' ')[0])) || pages[0];
+          if (match) {
+            const sumRes = await fetch(`https://da.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(match.title)}`);
+            if (sumRes.ok) {
+              const sumJson = await sumRes.json();
+              if (sumJson.extract && sumJson.extract.length > 40) {
+                return sumJson.extract.slice(0, 340).trim();
+              }
+            }
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function fetchRealNearbyPlaces(lat, lon) {
+      if (isFetchingNearbyPlaces) return;
+      isFetchingNearbyPlaces = true;
+      const statusEl = document.getElementById('roadtrip-gps-status');
+      if (statusEl) {
+        statusEl.textContent = '🔍 Henter ægte seværdigheder, historiske steder og stop omkring din GPS-position...';
+      }
+
+      const overpassQuery = `
+        [out:json][timeout:15];
+        (
+          node["historic"]["name"](around:20000,${lat},${lon});
+          way["historic"]["name"](around:20000,${lat},${lon});
+          node["tourism"~"attraction|museum|viewpoint|castle|ruins"]["name"](around:20000,${lat},${lon});
+          way["tourism"~"attraction|museum|viewpoint|castle|ruins"]["name"](around:20000,${lat},${lon});
+          node["military"="bunker"]["name"](around:25000,${lat},${lon});
+          way["military"="bunker"]["name"](around:25000,${lat},${lon});
+          node["abandoned"]["name"](around:25000,${lat},${lon});
+          way["abandoned"]["name"](around:25000,${lat},${lon});
+          node["ruins"="yes"]["name"](around:25000,${lat},${lon});
+          way["ruins"="yes"]["name"](around:25000,${lat},${lon});
+          node["amenity"="charging_station"](around:15000,${lat},${lon});
+          node["leisure"="playground"]["name"](around:12000,${lat},${lon});
+          node["amenity"~"cafe|bakery"]["name"](around:12000,${lat},${lon});
+        );
+        out center tags 80;
+      `;
+
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(overpassQuery)
+        });
+        if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+        const data = await res.json();
+        const elements = data.elements || [];
+
+        const seenNames = new Set();
+        const discoveredStories = [];
+        const discoveredStops = [];
+
+        for (const el of elements) {
+          const tags = el.tags || {};
+          const elLat = el.lat ?? el.center?.lat;
+          const elLon = el.lon ?? el.center?.lon;
+          if (!elLat || !elLon) continue;
+
+          const distKm = haversineKm(lat, lon, elLat, elLon);
+          const distText = formatDistanceKm(distKm);
+          const name = (tags.name || '').trim();
+
+          // 1. Stop-idéer (Ladestandere, udsigtspunkter, legepladser, kaffe/bager)
+          if (tags.amenity === 'charging_station') {
+            const chargerName = name || (tags.operator ? `${tags.operator} Ladestation` : 'Offentlig Ladestation');
+            const key = `stop-ch-${chargerName}-${distKm.toFixed(1)}`;
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              discoveredStops.push({
+                id: `osm-ch-${el.id}`,
+                type: 'charger',
+                typeLabel: '⚡ Ladestation',
+                name: `${chargerName} (${distText})`,
+                meta: `${tags.operator ? tags.operator + ' • ' : ''}${tags.socket_tesla_supercharger ? 'Tesla Supercharger • ' : ''}Afstand: ${distText}`,
+                distKm,
+                query: `${chargerName} ${elLat},${elLon}`
+              });
+            }
+          } else if (tags.tourism === 'viewpoint' && name) {
+            const key = `stop-vw-${name}`;
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              discoveredStops.push({
+                id: `osm-vw-${el.id}`,
+                type: 'view',
+                typeLabel: '🌄 Udsigtspunkt',
+                name: `${name} (${distText})`,
+                meta: `${tags.description || 'Naturskønt udsigtspunkt i nærheden'} • ${distText}`,
+                distKm,
+                query: `${name} ${elLat},${elLon}`
+              });
+            }
+          } else if (tags.leisure === 'playground' && name) {
+            const key = `stop-pg-${name}`;
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              discoveredStops.push({
+                id: `osm-pg-${el.id}`,
+                type: 'playground',
+                typeLabel: '🛝 Legeplads',
+                name: `${name} (${distText})`,
+                meta: `Legeplads til en pause for børnene • ${distText}`,
+                distKm,
+                query: `${name} ${elLat},${elLon}`
+              });
+            }
+          } else if ((tags.amenity === 'cafe' || tags.amenity === 'bakery') && name) {
+            const key = `stop-cf-${name}`;
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              discoveredStops.push({
+                id: `osm-cf-${el.id}`,
+                type: 'coffee',
+                typeLabel: '☕ Kaffestop',
+                name: `${name} (${distText})`,
+                meta: `${tags.amenity === 'bakery' ? 'Bageri' : 'Café'} i nærheden • ${distText}`,
+                distKm,
+                query: `${name} ${elLat},${elLon}`
+              });
+            }
+          }
+
+          // 2. Kørerute-fortællinger (Seværdigheder, historie, uhygge/forladt)
+          if (!name) continue;
+          const isBunkerOrAbandoned =
+            tags.military === 'bunker' ||
+            tags.ruins === 'yes' ||
+            Boolean(tags.abandoned) ||
+            tags.historic === 'ruins' ||
+            tags.historic === 'castle' ||
+            tags.historic === 'archaeological_site' ||
+            tags.historic === 'tomb' ||
+            /bunker|ruin|forladt|slot|voldsted|jættestue|gravhøj|kirke/i.test(name);
+
+          const isStoryCandidate = Boolean(tags.historic || tags.tourism || isBunkerOrAbandoned);
+          if (isStoryCandidate && !seenNames.has(`story-${name}`)) {
+            seenNames.add(`story-${name}`);
+
+            let category = 'Seværdighed & Kultur';
+            if (tags.military === 'bunker' || tags.abandoned || tags.ruins === 'yes' || tags.historic === 'ruins' || /bunker|ruin|forladt/i.test(name)) {
+              category = '🏚️ Forladt Sted / Ruin';
+            } else if (tags.historic === 'castle' || tags.historic === 'tomb' || /slot|gravhøj|jættestue/i.test(name)) {
+              category = '👻 Historie & Sagn';
+            } else if (tags.tourism === 'museum') {
+              category = '🏛️ Museum & Historie';
+            } else if (tags.tourism === 'viewpoint') {
+              category = '🌄 Natur & Udsigt';
+            }
+
+            const baseDesc = tags['description:da'] || tags.description || tags.wikipedia
+              ? (tags['description:da'] || tags.description || `${name} ligger ${distText} fra din nuværende position og er registreret som et lokalt kultur- eller historisk punkt.`)
+              : `${name} ligger ${distText} fra din nuværende position og er et markant lokalt sted på ruten.`;
+
+            discoveredStories.push({
+              id: `osm-story-${el.id}`,
+              title: name,
+              category,
+              isSpooky: isBunkerOrAbandoned,
+              lat: elLat,
+              lon: elLon,
+              distKm,
+              simDistance: distText,
+              story: baseDesc
+            });
+          }
+        }
+
+        discoveredStories.sort((a, b) => a.distKm - b.distKm);
+        discoveredStops.sort((a, b) => a.distKm - b.distKm);
+
+        if (discoveredStories.length > 0) {
+          roadtripStories = discoveredStories.slice(0, 20);
+          currentStoryIdx = 0;
+          // Berig de nærmeste 4 steder med rigtige danske Wikipedia-tekster i baggrunden
+          Promise.all(
+            roadtripStories.slice(0, 4).map(async (st, idx) => {
+              const wikiText = await fetchWikipediaSummaryDa(st.title, st.lat, st.lon);
+              if (wikiText && roadtripStories[idx]) {
+                roadtripStories[idx].story = wikiText;
+                if (idx === currentStoryIdx) renderActiveStory();
+              }
+            })
+          ).catch(() => {});
+        }
+
+        if (discoveredStops.length > 0) {
+          stopIdeas = discoveredStops.slice(0, 20);
+        }
+
+        renderActiveStory();
+        renderRoadtripStoriesList();
+        renderStopIdeasList();
+
+        if (statusEl) {
+          statusEl.textContent = `✅ GPS aktiv • Fundet ${roadtripStories.length} lokale steder og ${stopIdeas.length} stop i nærheden`;
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `⚠️ GPS aktiv, men kunne ikke hente lokale steder (${err.message})`;
+        }
+      } finally {
+        isFetchingNearbyPlaces = false;
+      }
     }
 
     function stopRoadtripSpeech() {
@@ -2885,7 +3038,7 @@
         audio.onerror = () => {
           if (fallbackTtsAudio === audio) {
             fallbackTtsAudio = null;
-            setStorySpeechStatus(`📖 Fortællingen vises på skærmen: "${titleLabel}" (lyd blokeret af netværk/enhed).`, true);
+            setStorySpeechStatus(`📖 Fortællingen vises på skærmen: "${titleLabel}"`, true);
           }
         };
         audio.play().catch(() => {
@@ -2948,7 +3101,6 @@
 
         window.speechSynthesis.speak(utter);
 
-        // Tesla-browseren har ofte ingen lokale stemmer og udløser hverken onstart eller onerror
         speechFallbackTimer = setTimeout(() => {
           if (!started && !switchedToFallback) {
             switchedToFallback = true;
@@ -2981,6 +3133,10 @@
       if (!container) return;
       container.innerHTML = '';
       const visibleStories = getFilteredRoadtripStories();
+      if (visibleStories.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 p-3 bg-slate-950 rounded-xl border border-slate-800">Ingen steder i denne kategori i nærheden endnu.</div>`;
+        return;
+      }
       visibleStories.forEach((st) => {
         const idx = roadtripStories.findIndex(item => item.id === st.id);
         const btn = document.createElement('button');
@@ -3015,7 +3171,7 @@
       const nextInPool = pool[(currentPosInPool + 1) % pool.length];
       currentStoryIdx = roadtripStories.findIndex(s => s.id === nextInPool.id);
       const item = roadtripStories[currentStoryIdx];
-      renderActiveStory(`Simuleret passage • ${item.simDistance}`);
+      renderActiveStory(item.simDistance);
       renderRoadtripStoriesList();
       if (autoNarrateEnabled) {
         speakCurrentStory();
@@ -3050,50 +3206,54 @@
       }
 
       if (!('geolocation' in navigator)) {
-        statusEl.textContent = 'Enheden understøtter ikke GPS – brug "Test næste sted på ruten" eller vælg et sted nedenfor.';
+        statusEl.textContent = 'Enheden understøtter ikke GPS.';
         return;
       }
 
-      statusEl.textContent = 'Søger efter GPS-position...';
+      statusEl.textContent = 'Søger efter bilens GPS-position...';
       btn.textContent = '⏹️ Stop GPS';
 
       gpsWatchId = navigator.geolocation.watchPosition(
-        (pos) => {
+        async (pos) => {
           const { latitude, longitude } = pos.coords;
+
+          // Hent ægte steder første gang eller når bilen har flyttet sig > 5 km
+          if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 5) {
+            lastFetchedGpsCoords = { lat: latitude, lon: longitude };
+            await fetchRealNearbyPlaces(latitude, longitude);
+          }
+
+          // Opdater afstande løbende til alle fundne steder
+          roadtripStories.forEach(st => {
+            const km = haversineKm(latitude, longitude, st.lat, st.lon);
+            st.distKm = km;
+            st.simDistance = formatDistanceKm(km);
+          });
+          roadtripStories.sort((a, b) => (a.distKm || 999) - (b.distKm || 999));
+
           const pool = getFilteredRoadtripStories();
           const candidatePool = pool.length > 0 ? pool : roadtripStories;
-          let nearestItem = candidatePool[0];
-          let nearestKm = Infinity;
-
-          candidatePool.forEach((st) => {
-            const km = haversineKm(latitude, longitude, st.lat, st.lon);
-            if (km < nearestKm) {
-              nearestKm = km;
-              nearestItem = st;
-            }
-          });
+          const nearestItem = candidatePool[0];
+          if (!nearestItem) return;
 
           currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
-          const nearest = roadtripStories[currentStoryIdx];
-          const distLabel = nearestKm < 1
-            ? `${Math.round(nearestKm * 1000)} m væk`
-            : `${nearestKm.toFixed(1)} km væk`;
+          const distLabel = nearestItem.simDistance;
 
-          statusEl.textContent = `Aktiv GPS • Nærmeste seværdighed: ${nearest.title} (${distLabel})`;
+          statusEl.textContent = `Aktiv GPS • Nærmeste sted: ${nearestItem.title} (${distLabel})`;
           renderActiveStory(distLabel);
           renderRoadtripStoriesList();
 
-          if (autoNarrateEnabled && nearestKm <= 8 && !announcedStoryIds.has(nearest.id)) {
-            announcedStoryIds.add(nearest.id);
+          if (autoNarrateEnabled && (nearestItem.distKm || 999) <= 5 && !announcedStoryIds.has(nearestItem.id)) {
+            announcedStoryIds.add(nearestItem.id);
             speakCurrentStory();
           }
         },
         (err) => {
           gpsWatchId = null;
           btn.textContent = '📍 Start GPS-guide';
-          statusEl.textContent = `Kunne ikke hente GPS (${err.message}). Du kan stadig vælge steder manuelt eller teste ruten.`;
+          statusEl.textContent = `Kunne ikke hente GPS (${err.message}) – tjek at lokation er tilladt i browseren.`;
         },
-        { enableHighAccuracy: true, maximumAge: 10000, timeout: 12000 }
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
       );
     }
 
@@ -3143,6 +3303,11 @@
       const filtered = activeStopFilter === 'all'
         ? stopIdeas
         : stopIdeas.filter(s => s.type === activeStopFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 p-4 bg-slate-950 rounded-2xl border border-slate-800">Ingen stop i denne kategori i nærheden – prøv "Alle stop" eller start GPS-guide.</div>`;
+        return;
+      }
 
       filtered.forEach(stop => {
         const card = document.createElement('div');
