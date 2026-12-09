@@ -2620,12 +2620,31 @@
 
     function speakCurrentQuestion() {
       stopRoadtripSpeech();
+      const qText = quizQuestions[currentQuizIdx].q + " ... Er det sandt eller falsk?";
+      const mySpeechSession = speechSessionId;
+      let started = false;
+
       if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(quizQuestions[currentQuizIdx].q + " ... Er det sandt eller falsk?");
+        const utterance = new SpeechSynthesisUtterance(qText);
         utterance.lang = 'da-DK';
-        window.speechSynthesis.resume();
-        window.speechSynthesis.speak(utterance);
+        utterance.onstart = () => { started = true; };
+        utterance.onerror = () => {
+          if (!started && mySpeechSession === speechSessionId) {
+            playCloudTtsFallback(qText, null, mySpeechSession);
+          }
+        };
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.speak(utterance);
+        } catch (_) {}
       }
+
+      speechFallbackTimer = setTimeout(() => {
+        if (!started && mySpeechSession === speechSessionId) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+          playCloudTtsFallback(qText, null, mySpeechSession);
+        }
+      }, 1100);
     }
 
     function answerQuiz(userAnswer) {
@@ -2709,6 +2728,7 @@
     let lastFetchedGpsCoords = null;
     let isFetchingNearbyPlaces = false;
     let isResolvingCoords = false;
+    let userManuallySelectedStory = false;
     let gpsFallbackTimer = null;
     let gpsSessionId = 0;
 
@@ -3005,6 +3025,7 @@
 
     function filterRoadtripStories(filterType) {
       activeStoryFilter = filterType;
+      userManuallySelectedStory = false;
       document.querySelectorAll('.story-filter-btn').forEach(btn => {
         btn.className = 'story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition';
       });
@@ -3065,6 +3086,7 @@
           </button>
         `;
         row.onclick = () => {
+          userManuallySelectedStory = true;
           currentStoryIdx = realIdx;
           renderActiveStory();
           renderRoadtripStoriesList();
@@ -3072,6 +3094,7 @@
         };
         row.querySelector('button').onclick = (e) => {
           e.stopPropagation();
+          userManuallySelectedStory = true;
           currentStoryIdx = realIdx;
           renderActiveStory();
           renderRoadtripStoriesList();
@@ -3084,6 +3107,7 @@
     function cycleSimulatedStop() {
       const list = getFilteredRoadtripStories();
       if (list.length === 0) return;
+      userManuallySelectedStory = true;
       const curItem = roadtripStories[currentStoryIdx];
       const posInFiltered = list.findIndex(s => s.id === curItem?.id);
       const nextItem = list[(posInFiltered + 1) % list.length];
@@ -3284,8 +3308,11 @@
       isResolvingCoords = true;
       try {
         const statusEl = document.getElementById('roadtrip-gps-status');
+        const activeStoryIdBeforeSort = roadtripStories[currentStoryIdx]?.id || null;
+
         if (!lastFetchedGpsCoords || haversineKm(lastFetchedGpsCoords.lat, lastFetchedGpsCoords.lon, latitude, longitude) > 3) {
           lastFetchedGpsCoords = { lat: latitude, lon: longitude };
+          userManuallySelectedStory = false;
           await fetchRealNearbyPlaces(latitude, longitude);
         }
 
@@ -3303,21 +3330,45 @@
         const nearestItem = candidatePool[0];
         if (!nearestItem) return;
 
-        currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
-        const distLabel = nearestItem.simDistance;
+        if (userManuallySelectedStory && activeStoryIdBeforeSort) {
+          const keptIdx = roadtripStories.findIndex(s => s.id === activeStoryIdBeforeSort);
+          if (keptIdx !== -1) {
+            currentStoryIdx = keptIdx;
+          }
+        } else {
+          currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
+        }
+
+        const activeItem = roadtripStories[currentStoryIdx] || nearestItem;
+        const distLabel = activeItem.simDistance;
 
         if (statusEl) {
-          statusEl.textContent = `Aktiv (${sourceLabel}) • Nærmeste: ${nearestItem.title} (${distLabel})`;
+          statusEl.textContent = `Aktiv (${sourceLabel}) • Nærmeste: ${nearestItem.title} (${nearestItem.simDistance})`;
         }
         renderActiveStory(distLabel);
         renderRoadtripStoriesList();
 
         if (autoNarrateEnabled && (nearestItem.distKm || 999) <= 5 && !announcedStoryIds.has(nearestItem.id)) {
           announcedStoryIds.add(nearestItem.id);
+          if (!userManuallySelectedStory) {
+            currentStoryIdx = roadtripStories.findIndex(s => s.id === nearestItem.id);
+            renderActiveStory(nearestItem.simDistance);
+            renderRoadtripStoriesList();
+          }
           speakCurrentStory(true);
         }
       } finally {
         isResolvingCoords = false;
+      }
+    }
+
+    async function fetchWithQuickTimeout(url, timeoutMs = 4000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
       }
     }
 
@@ -3327,7 +3378,7 @@
         statusEl.textContent = `📡 ${reasonText ? reasonText + ' – ' : ''}finder bilens område via netværk...`;
       }
       try {
-        const res = await fetch('https://ipapi.co/json/');
+        const res = await fetchWithQuickTimeout('https://ipapi.co/json/', 4000);
         if (res.ok) {
           const data = await res.json();
           if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
@@ -3338,7 +3389,7 @@
       } catch (_) {}
 
       try {
-        const res2 = await fetch('https://ipwho.is/');
+        const res2 = await fetchWithQuickTimeout('https://ipwho.is/', 4000);
         if (res2.ok) {
           const data2 = await res2.json();
           if (typeof data2.latitude === 'number' && typeof data2.longitude === 'number') {
@@ -3362,13 +3413,14 @@
 
       try {
         const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=dk&q=${encodeURIComponent(query)}`;
-        const res = await fetch(geoUrl);
+        const res = await fetchWithQuickTimeout(geoUrl, 4500);
         if (res.ok) {
           const items = await res.json();
           if (items && items.length > 0) {
             const lat = parseFloat(items[0].lat);
             const lon = parseFloat(items[0].lon);
             lastFetchedGpsCoords = null;
+            userManuallySelectedStory = false;
             await handleResolvedCoordinates(lat, lon, query);
             return;
           }
@@ -3393,12 +3445,14 @@
       if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
         gpsWatchId = null;
+        userManuallySelectedStory = false;
         stopRoadtripSpeech();
         btn.textContent = '📍 Start GPS-guide';
         statusEl.textContent = 'GPS-guide sat på pause.';
         return;
       }
 
+      userManuallySelectedStory = false;
       btn.textContent = '⏹️ Stop GPS';
       statusEl.textContent = '⏳ Finder bilens position...';
 
