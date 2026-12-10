@@ -371,33 +371,242 @@
       </div>
     </section>
 
-    <!-- FANE 4: SELSKABSSPIL -->
-    <section id="view-games" class="tab-view hidden max-w-3xl mx-auto">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
-        <div class="flex items-center justify-between gap-4">
+    <!-- FANE 4: SPILARKADE (6 BIL- & PASSAGERSPIL) -->
+    <section id="view-games" class="tab-view hidden max-w-5xl mx-auto space-y-5">
+      <!-- Spilvælger-menu -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Vej-tilstand • Stemmeoplæsning</span>
-            <h2 class="text-2xl font-bold mt-1">Bil-Quiz: Sandt eller Falsk?</h2>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bil- & Passagerspil • Stemme & Touch</span>
+            <h2 class="text-xl font-bold">🎲 Vælg et spil til køreturen</h2>
           </div>
-          <button type="button" onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-sm font-semibold hover:bg-amber-500/30 shrink-0">
-            🔊 Læs spørgsmål højt
-          </button>
+          <div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl">
+            Samlet point i kabinen: <span id="arcade-total-score" class="font-bold text-amber-400">0</span>
+          </div>
         </div>
 
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <button type="button" onclick="selectArcadeGame('quiz')" id="game-select-quiz" class="game-select-btn touch-btn p-3 rounded-xl border border-amber-500/50 bg-amber-500/20 text-amber-200 text-left transition flex flex-col justify-between">
+            <span class="text-lg">🧠</span>
+            <span class="text-xs font-bold mt-1">Sandt / Falsk</span>
+          </button>
+          <button type="button" onclick="selectArcadeGame('clues')" id="game-select-clues" class="game-select-btn touch-btn p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition flex flex-col justify-between">
+            <span class="text-lg">🗺️</span>
+            <span class="text-xs font-bold mt-1">Gæt Stedet</span>
+          </button>
+          <button type="button" onclick="selectArcadeGame('category')" id="game-select-category" class="game-select-btn touch-btn p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition flex flex-col justify-between">
+            <span class="text-lg">⚡</span>
+            <span class="text-xs font-bold mt-1">30-Sek. Stafet</span>
+          </button>
+          <button type="button" onclick="selectArcadeGame('dilemma')" id="game-select-dilemma" class="game-select-btn touch-btn p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition flex flex-col justify-between">
+            <span class="text-lg">🤔</span>
+            <span class="text-xs font-bold mt-1">Enten / Eller</span>
+          </button>
+          <button type="button" onclick="selectArcadeGame('higherlower')" id="game-select-higherlower" class="game-select-btn touch-btn p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition flex flex-col justify-between">
+            <span class="text-lg">🔢</span>
+            <span class="text-xs font-bold mt-1">Højere / Lavere</span>
+          </button>
+          <button type="button" onclick="selectArcadeGame('tictactoe')" id="game-select-tictactoe" class="game-select-btn touch-btn p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition flex flex-col justify-between">
+            <span class="text-lg">⭕</span>
+            <span class="text-xs font-bold mt-1">Kryds & Bolle</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SPIL 1: SANDT ELLER FALSK QUIZ -->
+      <div id="arcade-game-quiz" class="arcade-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Stemme-quiz • Biler, Danmark & Viden</span>
+            <h3 class="text-2xl font-bold mt-0.5">🧠 Sandt eller Falsk?</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="quiz-streak-badge" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-emerald-400">🔥 Streak: 0</span>
+            <button type="button" onclick="speakCurrentQuestion()" class="touch-btn px-4 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-xl text-xs font-bold hover:bg-amber-500/30 shrink-0">
+              🔊 Læs højt
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
+          <span id="quiz-category-tag" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300">Kategori</span>
           <p id="quiz-question" class="text-xl font-semibold leading-relaxed">Indlæser spørgsmål...</p>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
-          <button type="button" onclick="answerQuiz(true)" class="touch-btn py-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-2xl font-bold text-lg">
+          <button type="button" onclick="answerQuiz(true)" class="touch-btn py-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-2xl font-bold text-lg transition">
             ✅ Sandt
           </button>
-          <button type="button" onclick="answerQuiz(false)" class="touch-btn py-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 rounded-2xl font-bold text-lg">
+          <button type="button" onclick="answerQuiz(false)" class="touch-btn py-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 rounded-2xl font-bold text-lg transition">
             ❌ Falsk
           </button>
         </div>
 
         <div id="quiz-feedback" class="text-center text-sm font-semibold text-slate-300 min-h-[24px]"></div>
+      </div>
+
+      <!-- SPIL 2: GÆT STEDET & DANMARK (3 LEDETRÅDE) -->
+      <div id="arcade-game-clues" class="arcade-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Højtlæsningsleg • Føreren kan gætte med</span>
+            <h3 class="text-2xl font-bold mt-0.5">🗺️ Gæt Stedet & Danmark</h3>
+          </div>
+          <button type="button" onclick="speakCurrentClues()" class="touch-btn px-4 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 rounded-xl text-xs font-bold hover:bg-cyan-500/30">
+            🔊 Læs ledetråde højt
+          </button>
+        </div>
+
+        <div id="clues-list-box" class="space-y-2.5"></div>
+
+        <div id="clues-answer-box" class="hidden bg-emerald-950/50 border border-emerald-500/40 rounded-2xl p-4 text-center">
+          <div class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Svaret er</div>
+          <div id="clues-answer-text" class="text-2xl font-black text-white mt-0.5"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button type="button" onclick="revealNextClue()" id="clues-next-clue-btn" class="flex-1 touch-btn px-4 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-sm font-bold text-white transition">
+            💡 Vis næste ledetråd
+          </button>
+          <button type="button" onclick="revealClueAnswer()" class="flex-1 touch-btn px-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 rounded-xl text-sm font-bold text-emerald-300 transition">
+            👀 Afslør svar (+1 point)
+          </button>
+          <button type="button" onclick="nextClueRound()" class="touch-btn px-5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold text-slate-200 transition">
+            ⏭️ Næste gåde
+          </button>
+        </div>
+      </div>
+
+      <!-- SPIL 3: 30-SEKUNDERS KATEGORI-STAFET -->
+      <div id="arcade-game-category" class="arcade-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Hurtig ordleg • 30 sekunder på uret</span>
+            <h3 class="text-2xl font-bold mt-0.5">⚡ Kategori-stafet</h3>
+          </div>
+          <button type="button" onclick="speakCategoryPrompt()" class="touch-btn px-4 bg-purple-500/20 text-purple-300 border border-purple-500/40 rounded-xl text-xs font-bold hover:bg-purple-500/30">
+            🔊 Læs opgave højt
+          </button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-3">
+          <p id="category-prompt-text" class="text-xl sm:text-2xl font-bold text-white">Nævn 5 danske byer der starter med K</p>
+          <div class="flex items-center justify-center gap-4 pt-2">
+            <div class="px-5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700">
+              <span class="text-xs text-slate-400 block">Tid tilbage</span>
+              <span id="category-timer-display" class="text-3xl font-mono font-black text-amber-400">30s</span>
+            </div>
+            <div class="px-5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700">
+              <span class="text-xs text-slate-400 block">Klar i kabinen</span>
+              <span id="category-wins-display" class="text-3xl font-mono font-black text-emerald-400">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button type="button" onclick="startCategoryTimer()" id="category-timer-btn" class="touch-btn py-3.5 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-sm text-white transition">
+            ⏱️ Start 30 sek. ur
+          </button>
+          <button type="button" onclick="completeCategoryRound()" class="touch-btn py-3.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 rounded-xl font-bold text-sm text-emerald-300 transition">
+            🎉 Klaret! (+1 point)
+          </button>
+          <button type="button" onclick="nextCategoryPrompt()" class="touch-btn py-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl font-bold text-sm text-slate-200 transition">
+            ⏭️ Ny opgave
+          </button>
+        </div>
+      </div>
+
+      <!-- SPIL 4: ENTEN / ELLER (KABINE-DILEMMAER) -->
+      <div id="arcade-game-dilemma" class="arcade-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Kabine-afstemning • Hvad vælger I?</span>
+            <h3 class="text-2xl font-bold mt-0.5">🤔 Enten / Eller</h3>
+          </div>
+          <button type="button" onclick="speakCurrentDilemma()" class="touch-btn px-4 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-xl text-xs font-bold hover:bg-rose-500/30">
+            🔊 Læs dilemma højt
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button type="button" onclick="voteDilemma('A')" class="p-6 rounded-2xl bg-slate-950 hover:bg-indigo-950/50 border-2 border-indigo-500/40 text-left space-y-3 transition">
+            <span class="text-xs font-black uppercase tracking-wider text-indigo-400">Mulighed A</span>
+            <p id="dilemma-option-a" class="text-lg font-bold text-white leading-snug"></p>
+            <div class="text-xs font-bold text-indigo-300">Stemmer: <span id="dilemma-votes-a" class="text-base">0</span></div>
+          </button>
+
+          <button type="button" onclick="voteDilemma('B')" class="p-6 rounded-2xl bg-slate-950 hover:bg-rose-950/50 border-2 border-rose-500/40 text-left space-y-3 transition">
+            <span class="text-xs font-black uppercase tracking-wider text-rose-400">Mulighed B</span>
+            <p id="dilemma-option-b" class="text-lg font-bold text-white leading-snug"></p>
+            <div class="text-xs font-bold text-rose-300">Stemmer: <span id="dilemma-votes-b" class="text-base">0</span></div>
+          </button>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" onclick="nextDilemma()" class="touch-btn px-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold text-white transition">
+            ⏭️ Næste dilemma
+          </button>
+        </div>
+      </div>
+
+      <!-- SPIL 5: HØJERE ELLER LAVERE? -->
+      <div id="arcade-game-higherlower" class="arcade-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Tal & Fakta • Gæt om næste tal er højere eller lavere</span>
+            <h3 class="text-2xl font-bold mt-0.5">🔢 Højere eller Lavere?</h3>
+          </div>
+          <span id="hl-streak-badge" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-emerald-400">Runde-streak: 0</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 text-center space-y-1.5">
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">Kendt tal</span>
+            <div id="hl-left-title" class="text-base font-bold text-white"></div>
+            <div id="hl-left-value" class="text-3xl font-black text-cyan-400"></div>
+          </div>
+
+          <div class="bg-slate-950 border border-amber-500/30 rounded-2xl p-5 text-center space-y-1.5">
+            <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">Udfordrer</span>
+            <div id="hl-right-title" class="text-base font-bold text-white"></div>
+            <div id="hl-right-value" class="text-3xl font-black text-amber-300">???</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <button type="button" onclick="guessHigherLower(true)" class="touch-btn py-4 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-2xl font-bold text-lg transition">
+            ⬆️ Højere
+          </button>
+          <button type="button" onclick="guessHigherLower(false)" class="touch-btn py-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 rounded-2xl font-bold text-lg transition">
+            ⬇️ Lavere
+          </button>
+        </div>
+
+        <div id="hl-feedback" class="text-center text-sm font-bold min-h-[24px]"></div>
+      </div>
+
+      <!-- SPIL 6: KRYDS & BOLLE (2 SPILLERE FOR PASSAGERER) -->
+      <div id="arcade-game-tictactoe" class="arcade-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Passagerspil • 2 spillere på skærmen</span>
+            <h3 class="text-2xl font-bold mt-0.5">⭕❌ Kryds & Bolle</h3>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30">❌ X: <span id="ttt-score-x">0</span></span>
+            <span class="px-3 py-1.5 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">⭕ O: <span id="ttt-score-o">0</span></span>
+          </div>
+        </div>
+
+        <div id="ttt-status" class="text-center text-sm font-bold text-amber-300">Tur: Spiller ❌</div>
+
+        <div id="ttt-board" class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto"></div>
+
+        <div class="flex justify-center">
+          <button type="button" onclick="resetTicTacToe()" class="touch-btn px-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold text-white transition">
+            🔄 Nyt spil
+          </button>
+        </div>
       </div>
     </section>
 
@@ -761,6 +970,10 @@
 
       if (nextTab !== 'games' && nextTab !== 'roadtrip') {
         stopRoadtripSpeech();
+      }
+      if (nextTab !== 'games' && categoryTimerInterval) {
+        clearInterval(categoryTimerInterval);
+        categoryTimerInterval = null;
       }
     }
 
@@ -2606,31 +2819,58 @@
       }
     }
 
-    const quizQuestions = [
-      { q: "En Tesla Model S kan accelerere hurtigere end en frit faldende genstand (over 1G).", a: true },
-      { q: "Verdens længste biltunnel ligger i Danmark.", a: false },
-      { q: "Tesla blev grundlagt i år 2003 af Martin Eberhard og Marc Tarpenning.", a: true }
-    ];
-    let currentQuizIdx = 0;
-
-    function loadQuiz() {
-      document.getElementById('quiz-question').textContent = quizQuestions[currentQuizIdx].q;
-      document.getElementById('quiz-feedback').textContent = "";
+    // =========================================================================
+    // SPILARKADE: 6 BIL- & PASSAGERSPIL
+    // =========================================================================
+    let arcadeTotalScore = 0;
+    function addArcadeScore(pts = 1) {
+      arcadeTotalScore += pts;
+      const el = document.getElementById('arcade-total-score');
+      if (el) el.textContent = arcadeTotalScore;
     }
 
-    function speakCurrentQuestion() {
+    function selectArcadeGame(gameKey) {
       stopRoadtripSpeech();
-      const qText = quizQuestions[currentQuizIdx].q + " ... Er det sandt eller falsk?";
+      if (categoryTimerInterval) {
+        clearInterval(categoryTimerInterval);
+        categoryTimerInterval = null;
+      }
+
+      document.querySelectorAll('.arcade-panel').forEach(p => p.classList.add('hidden'));
+      const targetPanel = document.getElementById('arcade-game-' + gameKey);
+      if (targetPanel) targetPanel.classList.remove('hidden');
+
+      document.querySelectorAll('.game-select-btn').forEach(btn => {
+        btn.className = 'game-select-btn touch-btn p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition flex flex-col justify-between';
+      });
+      const activeBtn = document.getElementById('game-select-' + gameKey);
+      if (activeBtn) {
+        activeBtn.className = 'game-select-btn touch-btn p-3 rounded-xl border border-amber-500/50 bg-amber-500/20 text-amber-200 text-left transition flex flex-col justify-between';
+      }
+    }
+
+    function speakArcadeText(textToSpeak) {
+      stopRoadtripSpeech();
       const mySpeechSession = speechSessionId;
       let started = false;
 
       if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(qText);
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
         utterance.lang = 'da-DK';
-        utterance.onstart = () => { started = true; };
+        utterance.onstart = () => {
+          if (mySpeechSession !== speechSessionId || speechBlockedByFallback) {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+            return;
+          }
+          started = true;
+          if (speechFallbackTimer) {
+            clearTimeout(speechFallbackTimer);
+            speechFallbackTimer = null;
+          }
+        };
         utterance.onerror = () => {
-          if (!started && mySpeechSession === speechSessionId) {
-            playCloudTtsFallback(qText, null, mySpeechSession);
+          if (!started && !speechBlockedByFallback && mySpeechSession === speechSessionId) {
+            playCloudTtsFallback(textToSpeak, null, mySpeechSession);
           }
         };
         try {
@@ -2640,23 +2880,401 @@
       }
 
       speechFallbackTimer = setTimeout(() => {
-        if (!started && mySpeechSession === speechSessionId) {
+        if (!started && !speechBlockedByFallback && mySpeechSession === speechSessionId) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
-          playCloudTtsFallback(qText, null, mySpeechSession);
+          playCloudTtsFallback(textToSpeak, null, mySpeechSession);
         }
       }, 1100);
+    }
+
+    // --- SPIL 1: SANDT ELLER FALSK QUIZ ---
+    const quizQuestions = [
+      { cat: "Biler & Tech", q: "En Tesla Model S Plaid kan accelerere hurtigere end en frit faldende genstand (over 1G).", a: true },
+      { cat: "Danmark & Geografi", q: "Verdens længste biltunnel ligger i Danmark.", a: false },
+      { cat: "Bilhistorie", q: "Tesla blev grundlagt i år 2003 af Martin Eberhard og Marc Tarpenning.", a: true },
+      { cat: "Danmark & Øer", q: "Danmark har over 400 navngivne øer, men færre end 80 af dem er beboede.", a: true },
+      { cat: "Trafik & Fakta", q: "I Sverige skiftede man fra venstrekørsel til højrekørsel i september 1967.", a: true },
+      { cat: "Natur & Viden", q: "Lynet slår aldrig ned det samme sted to gange.", a: false },
+      { cat: "Biler & Tech", q: "De allerførste biler i 1890'erne brugte et rat i stedet for en styrestang.", a: false },
+      { cat: "Danmark & Broer", q: "Storebæltsbroens østbro har verdens længste fritstående brospænd.", a: false },
+      { cat: "Rummet & Videnskab", q: "En dag på planeten Venus er længere end et helt år på Venus.", a: true },
+      { cat: "Film & Kultur", q: "I filmen Tilbage til Fremtiden skal DeLorean-bilen ramme 88 miles i timen for at rejse i tiden.", a: true }
+    ];
+    let currentQuizIdx = 0;
+    let quizStreak = 0;
+
+    function loadQuiz() {
+      const item = quizQuestions[currentQuizIdx];
+      document.getElementById('quiz-category-tag').textContent = item.cat;
+      document.getElementById('quiz-question').textContent = item.q;
+      document.getElementById('quiz-feedback').textContent = "";
+    }
+
+    function speakCurrentQuestion() {
+      const qText = quizQuestions[currentQuizIdx].q + " ... Er det sandt eller falsk?";
+      speakArcadeText(qText);
     }
 
     function answerQuiz(userAnswer) {
       const correct = quizQuestions[currentQuizIdx].a === userAnswer;
       const feedback = document.getElementById('quiz-feedback');
-      feedback.textContent = correct ? "🎉 Rigtigt svaret!" : "❌ Desværre, det var forkert!";
-      feedback.className = `text-center text-base font-bold ${correct ? 'text-emerald-400' : 'text-rose-400'}`;
+      if (correct) {
+        quizStreak++;
+        addArcadeScore(1);
+        feedback.textContent = "🎉 Rigtigt svaret! (+1 point)";
+        feedback.className = "text-center text-base font-bold text-emerald-400";
+      } else {
+        quizStreak = 0;
+        feedback.textContent = "❌ Desværre, det var forkert!";
+        feedback.className = "text-center text-base font-bold text-rose-400";
+      }
+      document.getElementById('quiz-streak-badge').textContent = `🔥 Streak: ${quizStreak}`;
 
       setTimeout(() => {
         currentQuizIdx = (currentQuizIdx + 1) % quizQuestions.length;
         loadQuiz();
+      }, 1600);
+    }
+
+    // --- SPIL 2: GÆT STEDET & DANMARK ---
+    const clueRiddles = [
+      {
+        answer: "Skagen / Grenen",
+        clues: [
+          "Jeg ligger helt mod nord i Jylland, hvor to have mødes.",
+          "Malere som P.S. Krøyer og Anna Ancher blev verdensberømte for det særlige lys her.",
+          "Her kan du stå med én fod i Skagerrak og én fod i Kattegat."
+        ]
+      },
+      {
+        answer: "Møns Klint",
+        clues: [
+          "Jeg er et dramatisk dansk naturfænomen skabt for over 70 millioner år siden.",
+          "Mine hvide vægge rejser sig op til 128 meter lodret op fra Østersøen.",
+          "Man skal gå ned ad næsten 500 trappetrin for at nå stranden under mig."
+        ]
+      },
+      {
+        answer: "Frederiksborg Slot (Hillerød)",
+        clues: [
+          "Jeg ligger på tre små holme midt i en slotssø i Nordsjælland.",
+          "Christian 4. lod mig opføre i starten af 1600-tallet i hollandsk renæssancestil.",
+          "Jeg huser i dag Det Nationalhistoriske Museum."
+        ]
+      },
+      {
+        answer: "Ribe",
+        clues: [
+          "Jeg ligger i Sydvestjylland og regnes som Danmarks ældste by.",
+          "Om aftenen går vægteren stadig gennem mine brostensbelagte gader og synger.",
+          "Min store domkirke har et markant fladt borgertårn i røde mursten."
+        ]
+      },
+      {
+        answer: "Himmelbjerget",
+        clues: [
+          "Trods mit navn er jeg slet ikke Danmarks højeste punkt, men kun 147 meter høj.",
+          "Jeg ligger ved Julsø midt i Søhøjlandet mellem Ry og Silkeborg.",
+          "På toppen står et 25 meter højt murstenstårn rejst til minde om Frederik 7."
+        ]
+      },
+      {
+        answer: "Kronborg Slot (Helsingør)",
+        clues: [
+          "Jeg vogter det smalleste sted i Øresund lige over for Sverige.",
+          "William Shakespeare brugte mig som kulisse i sit berømte skuespil Hamlet.",
+          "Nede i mine mørke kasematter sidder Holger Danske og sover."
+        ]
+      }
+    ];
+    let currentClueIdx = 0;
+    let visibleCluesCount = 1;
+    let clueAnswerRevealed = false;
+
+    function renderCluesGame() {
+      const riddle = clueRiddles[currentClueIdx];
+      const box = document.getElementById('clues-list-box');
+      const ansBox = document.getElementById('clues-answer-box');
+      const ansText = document.getElementById('clues-answer-text');
+      const nextBtn = document.getElementById('clues-next-clue-btn');
+
+      box.innerHTML = '';
+      for (let i = 0; i < visibleCluesCount; i++) {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 flex items-start gap-2.5';
+        div.innerHTML = `<span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 text-xs font-bold shrink-0">Ledetråd ${i + 1}</span><span>${riddle.clues[i]}</span>`;
+        box.appendChild(div);
+      }
+
+      if (clueAnswerRevealed) {
+        ansBox.classList.remove('hidden');
+        ansText.textContent = riddle.answer;
+      } else {
+        ansBox.classList.add('hidden');
+      }
+
+      nextBtn.disabled = visibleCluesCount >= riddle.clues.length;
+      nextBtn.classList.toggle('opacity-50', visibleCluesCount >= riddle.clues.length);
+    }
+
+    function revealNextClue() {
+      const riddle = clueRiddles[currentClueIdx];
+      if (visibleCluesCount < riddle.clues.length) {
+        visibleCluesCount++;
+        renderCluesGame();
+      }
+    }
+
+    function revealClueAnswer() {
+      if (!clueAnswerRevealed) {
+        clueAnswerRevealed = true;
+        addArcadeScore(1);
+        renderCluesGame();
+      }
+    }
+
+    function nextClueRound() {
+      currentClueIdx = (currentClueIdx + 1) % clueRiddles.length;
+      visibleCluesCount = 1;
+      clueAnswerRevealed = false;
+      renderCluesGame();
+    }
+
+    function speakCurrentClues() {
+      const riddle = clueRiddles[currentClueIdx];
+      const shown = riddle.clues.slice(0, visibleCluesCount).join(' ... ');
+      speakArcadeText(`Gæt stedet. ${shown}`);
+    }
+
+    // --- SPIL 3: 30-SEKUNDERS KATEGORI-STAFET ---
+    const categoryPrompts = [
+      "Nævn 5 danske byer der starter med bogstavet K",
+      "Nævn 5 bilmærker der starter med M eller B",
+      "Nævn 5 danske øer (ud over Sjælland og Fyn)",
+      "Nævn 5 ting man altid finder i et handskerum eller bagagerum",
+      "Nævn 5 dyr der lever vildt i den danske natur",
+      "Nævn 5 europæiske hovedstæder",
+      "Nævn 5 ting på bogstavet S som man kan se ud af bilruden lige nu",
+      "Nævn 5 danske slik- eller chokoladeklassikere"
+    ];
+    let currentCategoryIdx = 0;
+    let categoryTimeLeft = 30;
+    let categoryTimerInterval = null;
+    let categoryWins = 0;
+
+    function renderCategoryGame() {
+      document.getElementById('category-prompt-text').textContent = categoryPrompts[currentCategoryIdx];
+      document.getElementById('category-timer-display').textContent = `${categoryTimeLeft}s`;
+      document.getElementById('category-wins-display').textContent = categoryWins;
+    }
+
+    function startCategoryTimer() {
+      if (categoryTimerInterval) {
+        clearInterval(categoryTimerInterval);
+        categoryTimerInterval = null;
+        document.getElementById('category-timer-btn').textContent = '⏱️ Start 30 sek. ur';
+        return;
+      }
+      if (categoryTimeLeft <= 0) categoryTimeLeft = 30;
+      document.getElementById('category-timer-btn').textContent = '⏸️ Pause ur';
+      categoryTimerInterval = setInterval(() => {
+        categoryTimeLeft--;
+        document.getElementById('category-timer-display').textContent = `${Math.max(0, categoryTimeLeft)}s`;
+        if (categoryTimeLeft <= 0) {
+          clearInterval(categoryTimerInterval);
+          categoryTimerInterval = null;
+          document.getElementById('category-timer-btn').textContent = '⏱️ Start igen';
+          speakArcadeText("Tiden er gået!");
+        }
+      }, 1000);
+    }
+
+    function completeCategoryRound() {
+      if (categoryTimerInterval) {
+        clearInterval(categoryTimerInterval);
+        categoryTimerInterval = null;
+      }
+      categoryWins++;
+      addArcadeScore(1);
+      nextCategoryPrompt();
+    }
+
+    function nextCategoryPrompt() {
+      if (categoryTimerInterval) {
+        clearInterval(categoryTimerInterval);
+        categoryTimerInterval = null;
+      }
+      currentCategoryIdx = (currentCategoryIdx + 1) % categoryPrompts.length;
+      categoryTimeLeft = 30;
+      document.getElementById('category-timer-btn').textContent = '⏱️ Start 30 sek. ur';
+      renderCategoryGame();
+    }
+
+    function speakCategoryPrompt() {
+      speakArcadeText(`30 sekunders udfordring: ${categoryPrompts[currentCategoryIdx]}`);
+    }
+
+    // --- SPIL 4: ENTEN / ELLER ---
+    const cabinDilemmas = [
+      { a: "Altid køre med alle vinduer rullet helt ned (selv i snevejr)", b: "Altid have sædevarmen på fuld styrke (selv i 30 graders sommervarme)" },
+      { a: "Kun kunne høre den samme ene sang på repeat hele ferien", b: "Køre i fuldstændig stilhed uden radio eller samtale i 5 timer" },
+      { a: "Altid ramme rødt lys i samtlige lyskryds resten af livet", b: "Altid skulle parkere 1 kilometer væk fra der hvor du skal hen" },
+      { a: "Have en bil der kan flyve, men kun med 40 km/t", b: "Have en bil der kører 400 km/t, men kun på grusveje" },
+      { a: "Stoppe ved hvert eneste bageri på ruten og spise en snegl", b: "Aldrig mere kunne spise kage på en køretur" },
+      { a: "Kun måtte tale med rim på hele køreturen", b: "Kun måtte svare med spørgsmål på hele køreturen" }
+    ];
+    let currentDilemmaIdx = 0;
+    let dilemmaVotesA = 0;
+    let dilemmaVotesB = 0;
+
+    function renderDilemmaGame() {
+      const d = cabinDilemmas[currentDilemmaIdx];
+      document.getElementById('dilemma-option-a').textContent = d.a;
+      document.getElementById('dilemma-option-b').textContent = d.b;
+      document.getElementById('dilemma-votes-a').textContent = dilemmaVotesA;
+      document.getElementById('dilemma-votes-b').textContent = dilemmaVotesB;
+    }
+
+    function voteDilemma(side) {
+      if (side === 'A') dilemmaVotesA++;
+      else dilemmaVotesB++;
+      renderDilemmaGame();
+    }
+
+    function nextDilemma() {
+      currentDilemmaIdx = (currentDilemmaIdx + 1) % cabinDilemmas.length;
+      dilemmaVotesA = 0;
+      dilemmaVotesB = 0;
+      renderDilemmaGame();
+    }
+
+    function speakCurrentDilemma() {
+      const d = cabinDilemmas[currentDilemmaIdx];
+      speakArcadeText(`Enten eller: Mulighed A: ${d.a}. Eller mulighed B: ${d.b}. Hvad vælger I?`);
+    }
+
+    // --- SPIL 5: HØJERE ELLER LAVERE ---
+    const hlItems = [
+      { title: "Storebæltsbroens længde", val: 18, unit: "km" },
+      { title: "Øresundsbroens længde (inkl. tunnel)", val: 16, unit: "km" },
+      { title: "Rundetårns højde", val: 35, unit: "meter" },
+      { title: "Himmelbjergets højde", val: 147, unit: "meter" },
+      { title: "Eiffeltårnets højde", val: 330, unit: "meter" },
+      { title: "Antal kommuner i Danmark", val: 98, unit: "kommuner" },
+      { title: "Topfart på et dansk IC3-tog", val: 180, unit: "km/t" },
+      { title: "Gennemsnitlig afstand til Månen", val: 384400, unit: "km" },
+      { title: "Antal tangenter på et flygel", val: 88, unit: "tangenter" },
+      { title: "Antal knogler i et voksent menneske", val: 206, unit: "knogler" }
+    ];
+    let hlLeftIdx = 0;
+    let hlRightIdx = 1;
+    let hlStreak = 0;
+    let hlLocked = false;
+
+    function renderHigherLower() {
+      const left = hlItems[hlLeftIdx];
+      const right = hlItems[hlRightIdx];
+      document.getElementById('hl-left-title').textContent = left.title;
+      document.getElementById('hl-left-value').textContent = `${left.val.toLocaleString('da-DK')} ${left.unit}`;
+      document.getElementById('hl-right-title').textContent = `${right.title} (${right.unit})`;
+      document.getElementById('hl-right-value').textContent = '???';
+      document.getElementById('hl-streak-badge').textContent = `Runde-streak: ${hlStreak}`;
+      document.getElementById('hl-feedback').textContent = '';
+      hlLocked = false;
+    }
+
+    function guessHigherLower(guessHigher) {
+      if (hlLocked) return;
+      hlLocked = true;
+      const left = hlItems[hlLeftIdx];
+      const right = hlItems[hlRightIdx];
+      document.getElementById('hl-right-value').textContent = `${right.val.toLocaleString('da-DK')} ${right.unit}`;
+      const isHigher = right.val >= left.val;
+      const correct = guessHigher === isHigher;
+      const fb = document.getElementById('hl-feedback');
+
+      if (correct) {
+        hlStreak++;
+        addArcadeScore(1);
+        fb.textContent = "🎉 Plet! Næste udfordring kommer om et øjeblik...";
+        fb.className = "text-center text-sm font-bold text-emerald-400";
+      } else {
+        hlStreak = 0;
+        fb.textContent = "❌ Forkert gæt! Vi prøver en ny...";
+        fb.className = "text-center text-sm font-bold text-rose-400";
+      }
+      document.getElementById('hl-streak-badge').textContent = `Runde-streak: ${hlStreak}`;
+
+      setTimeout(() => {
+        hlLeftIdx = hlRightIdx;
+        hlRightIdx = (hlRightIdx + 1) % hlItems.length;
+        renderHigherLower();
       }, 1800);
+    }
+
+    // --- SPIL 6: KRYDS & BOLLE (2 SPILLERE) ---
+    let tttBoard = Array(9).fill('');
+    let tttTurn = 'X';
+    let tttScoreX = 0;
+    let tttScoreO = 0;
+    let tttGameOver = false;
+
+    function checkTttWinner(b) {
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (const [a, c, d] of lines) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+      }
+      return b.includes('') ? null : 'DRAW';
+    }
+
+    function renderTicTacToe() {
+      const boardEl = document.getElementById('ttt-board');
+      if (!boardEl) return;
+      boardEl.innerHTML = '';
+      tttBoard.forEach((cell, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aspect-square rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-3xl font-black flex items-center justify-center transition';
+        btn.textContent = cell === 'X' ? '❌' : (cell === 'O' ? '⭕' : '');
+        btn.onclick = () => {
+          if (tttGameOver || tttBoard[idx]) return;
+          tttBoard[idx] = tttTurn;
+          const winner = checkTttWinner(tttBoard);
+          if (winner === 'X') {
+            tttScoreX++;
+            tttGameOver = true;
+            addArcadeScore(1);
+            document.getElementById('ttt-score-x').textContent = tttScoreX;
+            document.getElementById('ttt-status').textContent = '🎉 Spiller ❌ vandt!';
+          } else if (winner === 'O') {
+            tttScoreO++;
+            tttGameOver = true;
+            addArcadeScore(1);
+            document.getElementById('ttt-score-o').textContent = tttScoreO;
+            document.getElementById('ttt-status').textContent = '🎉 Spiller ⭕ vandt!';
+          } else if (winner === 'DRAW') {
+            tttGameOver = true;
+            document.getElementById('ttt-status').textContent = '🤝 Uafgjort!';
+          } else {
+            tttTurn = tttTurn === 'X' ? 'O' : 'X';
+            document.getElementById('ttt-status').textContent = `Tur: Spiller ${tttTurn === 'X' ? '❌' : '⭕'}`;
+          }
+          renderTicTacToe();
+        };
+        boardEl.appendChild(btn);
+      });
+    }
+
+    function resetTicTacToe() {
+      tttBoard = Array(9).fill('');
+      tttTurn = 'X';
+      tttGameOver = false;
+      document.getElementById('ttt-status').textContent = 'Tur: Spiller ❌';
+      renderTicTacToe();
     }
 
     // =========================================================================
@@ -2710,7 +3328,6 @@
       }
     ];
 
-    // Kurateret database over ægte nedlagte kaserner, sanatorier, flyvepladser og forladte anlæg i DK
     const curatedAbandonedSites = [
       {
         id: 'ab-auderoed',
@@ -2852,7 +3469,6 @@
 
     function classifyWikiTitle(title, extract = '') {
       const combined = `${title} ${extract}`.toLowerCase();
-      // Kun reelle nedlagte/forladte anlæg, kaserner, bunkere, fabrikker osv. – ikke turistattraktioner
       if (/forladt|nedlagt|ubenyttet|bunker|kaserne|lejr|flyveplads|sanatori|anstalt|fabrik|koldkrig|besættelse|spøgel|hjemsøgt|galge/.test(combined)) {
         return { category: '🏚️ Forladt / Nedlagt sted', isSpooky: true };
       }
@@ -3091,7 +3707,6 @@
         }));
       }
 
-      // Tilføj de nærmeste reelle nedlagte/forladte anlæg fra vores database (f.eks. Auderødlejren, Værløse m.fl.)
       const nearbyCurated = curatedAbandonedSites
         .map(site => {
           const km = haversineKm(lat, lon, site.lat, site.lon);
@@ -3677,6 +4292,11 @@
     renderChannelList();
     playStream(channels[0]);
     loadQuiz();
+    renderCluesGame();
+    renderCategoryGame();
+    renderDilemmaGame();
+    renderHigherLower();
+    renderTicTacToe();
     renderActiveStory();
     renderRoadtripStoriesList();
     renderStopIdeasList();
