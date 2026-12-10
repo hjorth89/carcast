@@ -678,12 +678,21 @@
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Udvalgte steder & historier</div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="filterRoadtripStories('all')" id="story-filter-all" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white transition">
                   Alle
                 </button>
                 <button type="button" onclick="filterRoadtripStories('spooky')" id="story-filter-spooky" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
                   🏚️ Forladte steder
+                </button>
+                <button type="button" onclick="filterRoadtripStories('heritage')" id="story-filter-heritage" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+                  🏰 Slotte & Kultur
+                </button>
+                <button type="button" onclick="filterRoadtripStories('nature')" id="story-filter-nature" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+                  🌲 Natur
+                </button>
+                <button type="button" onclick="filterRoadtripStories('sights')" id="story-filter-sights" class="story-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 transition">
+                  📍 Seværdigheder
                 </button>
               </div>
             </div>
@@ -3346,6 +3355,7 @@
         id: 'waiting-gps',
         title: 'Tryk på "Start GPS-guide" for lokale steder',
         category: 'GPS Klar',
+        topicGroup: 'sights',
         isSpooky: false,
         lat: null,
         lon: null,
@@ -3394,6 +3404,7 @@
         id: 'ab-auderoed',
         title: 'Auderødlejren (Nedlagt søværnskaserne)',
         category: '🏚️ Nedlagt anlæg / Kaserne',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.9936,
         lon: 12.0439,
@@ -3403,6 +3414,7 @@
         id: 'ab-vaerloese',
         title: 'Flyvestation Værløse (Nedlagt militær flyveplads)',
         category: '🏚️ Nedlagt anlæg / Flyveplads',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.7681,
         lon: 12.3278,
@@ -3412,6 +3424,7 @@
         id: 'ab-ebberodgaard',
         title: 'Ebberødgård (Tidligere åndssvageanstalt)',
         category: '🏚️ Forladt institution / Kompleks',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.8394,
         lon: 12.4447,
@@ -3421,6 +3434,7 @@
         id: 'ab-avderoed-bunker',
         title: 'Halsnæs / Melby Koldkrigs-bunkere & skydeterræn',
         category: '🏚️ Nedlagt militæranlæg',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 56.0185,
         lon: 11.9810,
@@ -3430,6 +3444,7 @@
         id: 'ab-kongelo',
         title: 'Kongelundsfortet (Nedlagt kystfort)',
         category: '🏚️ Nedlagt fort / Koldkrig',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.5586,
         lon: 12.5675,
@@ -3439,6 +3454,7 @@
         id: 'ab-roesnaes-fort',
         title: 'Røsnæs Fort & Koldkrigsbunkere',
         category: '🏚️ Nedlagt fort / Bunkere',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.7419,
         lon: 10.8711,
@@ -3448,6 +3464,7 @@
         id: 'ab-stevnsfort',
         title: 'Stevnsfortet (Underjordisk koldkrigsfort)',
         category: '🏚️ Nedlagt underjordisk anlæg',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.2658,
         lon: 12.4114,
@@ -3457,6 +3474,7 @@
         id: 'ab-stigsnaes',
         title: 'Nedlagte kystbatterier ved Storebælt',
         category: '🏚️ Forladt kyststilling',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 55.2031,
         lon: 11.2483,
@@ -3466,6 +3484,7 @@
         id: 'ab-spodsbjerg-bunker',
         title: 'Langelandsfortet & Koldkrigs-stillinger',
         category: '🏚️ Nedlagt fort / Bunkere',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 54.7453,
         lon: 10.7136,
@@ -3475,6 +3494,7 @@
         id: 'ab-rye-flyveplads',
         title: 'Flyveplads Rye (Nedlagt tysk krigsflyveplads)',
         category: '🏚️ Nedlagt flyveplads / Bunkere',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 56.0772,
         lon: 9.6714,
@@ -3484,6 +3504,7 @@
         id: 'ab-hanstholm',
         title: 'Hanstholm Bunkerkompleks (Atlantvolden)',
         category: '🏚️ Forladt bunkeranlæg',
+        topicGroup: 'spooky',
         isSpooky: true,
         lat: 57.1197,
         lon: 8.6178,
@@ -3544,18 +3565,18 @@
       const text = `${title} ${summary}`.toLowerCase();
       const isAbandoned = /(nedlagt|forladt|ruin|bunker|kaserne|lejr|sanatorium|flyveplads|fæstning|fort|skanse)/i.test(text);
       if (isAbandoned) {
-        return { category: '🏚️ Nedlagt / Historisk anlæg', isSpooky: true };
+        return { category: '🏚️ Nedlagt / Historisk anlæg', topicGroup: 'spooky', isSpooky: true };
       }
       if (/(slot|herregård|gods)/i.test(text)) {
-        return { category: '🏰 Slot & Herregård', isSpooky: false };
+        return { category: '🏰 Slot & Herregård', topicGroup: 'heritage', isSpooky: false };
       }
-      if (/(kirke|kloster|domkirke)/i.test(text)) {
-        return { category: '⛪ Kirke & Kultur', isSpooky: false };
+      if (/(kirke|kloster|domkirke|museum)/i.test(text)) {
+        return { category: '⛪ Kirke & Kultur', topicGroup: 'heritage', isSpooky: false };
       }
-      if (/(sø|skov|klint|fjord|bakke|natur|mose|strand)/i.test(text)) {
-        return { category: '🌲 Natur & Landskab', isSpooky: false };
+      if (/(sø|skov|klint|fjord|bakke|natur|mose|strand|kyst)/i.test(text)) {
+        return { category: '🌲 Natur & Landskab', topicGroup: 'nature', isSpooky: false };
       }
-      return { category: '📍 Lokal seværdighed', isSpooky: false };
+      return { category: '📍 Lokal seværdighed', topicGroup: 'sights', isSpooky: false };
     }
 
     async function fetchRealNearbyPlaces(lat, lon) {
@@ -3591,6 +3612,7 @@
                 id: `wiki-${g.pageid}`,
                 title: g.title,
                 category: cls.category,
+                topicGroup: cls.topicGroup,
                 isSpooky: cls.isSpooky,
                 lat: g.lat,
                 lon: g.lon,
@@ -3765,6 +3787,7 @@
                   id: `spooky-op-${el.id}`,
                   title: placeTitle,
                   category: categoryBadge,
+                  topicGroup: 'spooky',
                   isSpooky: true,
                   lat: elLat,
                   lon: elLon,
@@ -3830,17 +3853,15 @@
           await fetchRealNearbyPlaces(latitude, longitude);
         }
 
-        let nearestIdx = 0;
         let minDist = Infinity;
 
-        roadtripStories.forEach((item, idx) => {
+        roadtripStories.forEach((item) => {
           if (typeof item.lat === 'number' && typeof item.lon === 'number') {
             const km = haversineKm(latitude, longitude, item.lat, item.lon);
             item.distKm = km;
             item.simDistance = formatDistanceKm(km);
             if (km < minDist) {
               minDist = km;
-              nearestIdx = idx;
             }
           }
         });
@@ -4158,6 +4179,13 @@
       renderRoadtripStoriesList();
     }
 
+    function matchesActiveStoryFilter(story) {
+      if (activeStoryFilter === 'all') return true;
+      if (activeStoryFilter === 'spooky') return Boolean(story.isSpooky || story.topicGroup === 'spooky');
+      const group = story.topicGroup || (story.isSpooky ? 'spooky' : 'sights');
+      return group === activeStoryFilter;
+    }
+
     function renderRoadtripStoriesList() {
       const listEl = document.getElementById('roadtrip-stories-list');
       if (!listEl) return;
@@ -4165,10 +4193,10 @@
 
       const filteredWithIdx = roadtripStories
         .map((story, originalIdx) => ({ story, originalIdx }))
-        .filter(({ story }) => activeStoryFilter === 'all' || story.isSpooky);
+        .filter(({ story }) => matchesActiveStoryFilter(story));
 
       if (filteredWithIdx.length === 0) {
-        listEl.innerHTML = `<div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-4 text-center">Ingen forladte steder fundet lige her endnu – prøv at trykke "Start GPS-guide" eller søg på en nærliggende by.</div>`;
+        listEl.innerHTML = `<div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-4 text-center">Ingen steder fundet i denne kategori lige her endnu – prøv en anden kategori eller søg på en nærliggende by.</div>`;
         return;
       }
 
@@ -4211,9 +4239,9 @@
     }
 
     function cycleSimulatedStop() {
-      const pool = activeStoryFilter === 'spooky'
-        ? roadtripStories.map((s, idx) => ({ s, idx })).filter(x => x.s.isSpooky)
-        : roadtripStories.map((s, idx) => ({ s, idx }));
+      const pool = roadtripStories
+        .map((s, idx) => ({ s, idx }))
+        .filter(x => matchesActiveStoryFilter(x.s));
 
       if (pool.length === 0) return;
       const currentPosInPool = pool.findIndex(x => x.idx === currentStoryIdx);
@@ -4316,4 +4344,4 @@
     }
   </script>
 </body>
-</html
+</html>
