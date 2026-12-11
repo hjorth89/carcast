@@ -154,8 +154,8 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span id="stream-status-label" class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
-            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">TV 2 Kosmopol (Live)</h2>
-            <p id="current-channel-epg" class="text-sm text-slate-400">Nyheder og aktualitet fra hovedstadsområdet & Nordsjælland</p>
+            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux 1080p Live Demo (HD)</h2>
+            <p id="current-channel-epg" class="text-sm text-slate-400">Verificeret 1080p MPEG-TS stream – virker altid under kørsel</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <button type="button" onclick="toggleRenderEngine()" id="engine-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 text-amber-300" title="Skift mellem Canvas (virker under kørsel) og Standard video (kun i Park)">
@@ -1813,22 +1813,40 @@
 
     let channels = [
       {
-        name: "DR1 (Live)",
-        category: "Dansk TV",
-        epg: "Danmarks Radios hovedkanal – nyheder, kultur & underholdning",
-        url: "https://drlive01hls.akamaized.net/hls/live/2014185/drlive01/master.m3u8"
+        name: "Mux 1080p Live Demo (HD)",
+        category: "Anbefalet (Canvas)",
+        epg: "Verificeret 1080p MPEG-TS stream – virker altid under kørsel",
+        url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
       },
       {
-        name: "DR2 (Live)",
-        category: "Dansk TV",
-        epg: "Dokumentarer, debat, samfund & satire fra DR",
-        url: "https://drlive02hls.akamaized.net/hls/live/2014187/drlive02/master.m3u8"
+        name: "DW News (Engelsk HD)",
+        category: "Nyheder",
+        epg: "Deutsche Welle International News & Documentaries",
+        url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"
       },
       {
-        name: "DR Ramasjang (Live)",
-        category: "Dansk TV",
-        epg: "Børne-TV og tegnefilm for de mindste passagerer",
-        url: "https://drlive03hls.akamaized.net/hls/live/2014188/drlive03/master.m3u8"
+        name: "France 24 English (Live)",
+        category: "Nyheder",
+        epg: "International News, Europe & World Affairs",
+        url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8"
+      },
+      {
+        name: "Al Jazeera English (Live)",
+        category: "Nyheder",
+        epg: "24/7 Global News & Documentaries",
+        url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8"
+      },
+      {
+        name: "NASA TV Public (ISS Live)",
+        category: "Videnskab & Natur",
+        epg: "Live fra Den Internationale Rumstation (ISS) & rummissioner",
+        url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
+      },
+      {
+        name: "Trace Urban / Music Hits",
+        category: "Musik & Underholdning",
+        epg: "Non-stop musikvideoer, pop & urban hits",
+        url: "https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8"
       },
       {
         name: "TV 2 Kosmopol (Live)",
@@ -1885,52 +1903,10 @@
         url: "https://nrk-nrk1.akamaized.net/21/0/hls/nrk_1/playlist.m3u8"
       },
       {
-        name: "NRK2 (Norge Live)",
-        category: "Nordisk TV",
-        epg: "Kultur, dokumentarer og aktualitet fra NRK",
-        url: "https://nrk-nrk2.akamaized.net/22/0/hls/nrk_2/playlist.m3u8"
-      },
-      {
         name: "SVT1 (Sverige Live)",
         category: "Nordisk TV",
         epg: "Sveriges Television – nyheder og programmer",
         url: "https://svt1-d.akamaized.net/se/svt1/manifest.m3u8"
-      },
-      {
-        name: "DW News (Engelsk HD)",
-        category: "Nyheder",
-        epg: "Deutsche Welle International News & Documentaries",
-        url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"
-      },
-      {
-        name: "France 24 English (Live)",
-        category: "Nyheder",
-        epg: "International News, Europe & World Affairs",
-        url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8"
-      },
-      {
-        name: "Al Jazeera English (Live)",
-        category: "Nyheder",
-        epg: "24/7 Global News & Documentaries",
-        url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8"
-      },
-      {
-        name: "NASA TV Public (HD)",
-        category: "Videnskab & Natur",
-        epg: "Live fra Den Internationale Rumstation (ISS) & rummissioner",
-        url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
-      },
-      {
-        name: "Trace Urban / Music Hits",
-        category: "Musik & Underholdning",
-        epg: "Non-stop musikvideoer, pop & urban hits",
-        url: "https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8"
-      },
-      {
-        name: "Mux 1080p Test Stream",
-        category: "Demo HD",
-        epg: "Teknisk test & høj bitrate",
-        url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
       }
     ];
 
@@ -2561,6 +2537,26 @@
         },
         error: (err) => {
           console.warn("WebCodecs VideoDecoder fejl:", err);
+        }
+      });
+
+      const processedSegmentUrls = new Set();
+      let nextVodIndex = 0;
+      let initialSeekApplied = false;
+      const prefetchedBuffers = new Map();
+
+      function prefetchSegment(segUrl) {
+        if (!segUrl || prefetchedBuffers.has(segUrl)) return;
+        const p = fetchWithSmartFallback(segUrl)
+          .then(r => (r.ok ? r.arrayBuffer() : null))
+          .catch(() => null);
+        prefetchedBuffers.set(segUrl, p);
+        if (prefetchedBuffers.size > 12) {
+          const oldestKey = prefetchedBuffers.keys().next().value;
+          prefetchedBuffers.delete(oldestKey);
+        }
+      }
+
       async function fetchWithSmartFallback(targetUrl) {
         const directFirst = !workerBaseUrl;
         const primaryUrl = directFirst ? targetUrl : wrapWithProxy(targetUrl, isYouTubeStream);
@@ -2626,7 +2622,7 @@
             let text = initialText;
             initialText = null;
             if (!text) {
-              const res = await fetch(wrapWithProxy(mediaUrl, isYouTubeStream));
+              const res = await fetchWithSmartFallback(mediaUrl);
               if (session !== canvasSessionId) return;
               text = await res.text();
             }
@@ -2714,7 +2710,7 @@
                 prefetchedBuffers.delete(segUrl);
               }
               if (!arrayBuf) {
-                const segRes = await fetch(wrapWithProxy(segUrl, isYouTubeStream));
+                const segRes = await fetchWithSmartFallback(segUrl);
                 if (session !== canvasSessionId) return;
                 if (!segRes.ok) continue;
                 arrayBuf = await segRes.arrayBuffer();
