@@ -187,11 +187,19 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[640px]">
         <div class="flex items-center justify-between mb-2">
           <h3 class="font-bold text-base">Kanaloversigt</h3>
-          <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">0 kanaler</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="loadFreeTvGlobalPlaylist(true)" id="freetv-sync-btn" class="text-[11px] bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-bold transition" title="Genindlæs Free-TV/IPTV">
+              🌐 Free-TV
+            </button>
+            <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">0 kanaler</span>
+          </div>
         </div>
-        <div id="tv-proxy-hint-banner" class="mb-2.5 text-[11px] bg-amber-950/40 border border-amber-500/30 text-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-          <span>🔒 Kanaler mærket <strong>Proxy</strong> kræver din Worker Proxy URL for at omgå CORS.</span>
-          <button type="button" onclick="openWorkerModal()" class="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold shrink-0">Opsæt</button>
+        <div class="mb-2">
+          <input id="channel-search-input" oninput="filterChannelSearch(this.value)" type="text" placeholder="🔍 Søg kanal eller land (f.eks. Denmark, DR, TV2, BBC)..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-red-500" />
+        </div>
+        <div id="tv-proxy-hint-banner" class="mb-2 text-[11px] bg-amber-950/40 border border-amber-500/30 text-amber-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+          <span>🔒 Visse kanaler kræver Proxy for at omgå CORS.</span>
+          <button type="button" onclick="openWorkerModal()" class="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-bold shrink-0">Opsæt</button>
         </div>
         <div id="channel-category-bar" class="flex items-center gap-1.5 overflow-x-auto pb-2.5 mb-2 border-b border-slate-800 shrink-0"></div>
         <div id="channel-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
@@ -849,7 +857,7 @@
       </p>
       <div class="space-y-1">
         <label class="text-xs font-semibold text-slate-300">M3U Playlist URL (valgfri)</label>
-        <input id="m3u-url-input" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-mono" placeholder="https://eksempel.dk/min-liste.m3u" />
+        <input id="m3u-url-input" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-mono" placeholder="https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8" />
       </div>
       <div class="space-y-1">
         <label class="text-xs font-semibold text-slate-300">Eller indsæt rå M3U-tekst</label>
@@ -1831,7 +1839,9 @@
       renderYouTubeVideoGrid(samples);
     }
 
-    let channels = [
+    const FREE_TV_GLOBAL_PLAYLIST_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8";
+
+    const builtInChannels = [
       {
         name: "Mux 1080p Live Demo (HD)",
         category: "Direkte HD",
@@ -1866,13 +1876,6 @@
         requiresProxy: false,
         epg: "Live fra Den Internationale Rumstation (ISS) & rummissioner",
         url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
-      },
-      {
-        name: "Trace Urban / Music Hits",
-        category: "Musik & Underholdning",
-        requiresProxy: false,
-        epg: "Non-stop musikvideoer, pop & urban hits",
-        url: "https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8"
       },
       {
         name: "TV 2 Kosmopol (Live)",
@@ -1929,25 +1932,13 @@
         requiresProxy: true,
         epg: "Direkte regional-TV fra Bornholm",
         url: "https://cdn-lt-live.tv2bornholm.dk/hls/live/2018575/tv2bornholm/master.m3u8"
-      },
-      {
-        name: "NRK1 (Norge Live)",
-        category: "Nordisk TV",
-        requiresProxy: true,
-        epg: "Norsk public service-TV – nyheder, natur & underholdning",
-        url: "https://nrk-nrk1.akamaized.net/21/0/hls/nrk_1/playlist.m3u8"
-      },
-      {
-        name: "SVT1 (Sverige Live)",
-        category: "Nordisk TV",
-        requiresProxy: true,
-        epg: "Sveriges Television – nyheder og programmer",
-        url: "https://svt1-d.akamaized.net/se/svt1/manifest.m3u8"
       }
     ];
 
+    let channels = [...builtInChannels];
     let activeChannel = channels[0];
     let activeChannelCategory = 'Alle';
+    let channelSearchQuery = '';
     let useCanvasEngine = ('VideoDecoder' in window);
     const videoEl = document.getElementById('hls-player');
     const tvCanvasEl = document.getElementById('canvas-player');
@@ -2103,11 +2094,23 @@
       }
     }
 
+    function getFilteredChannels() {
+      const q = channelSearchQuery.trim().toLowerCase();
+      return channels.filter(ch => {
+        const matchesCat = activeChannelCategory === 'Alle' || ch.category === activeChannelCategory;
+        if (!matchesCat) return false;
+        if (!q) return true;
+        return (
+          (ch.name && ch.name.toLowerCase().includes(q)) ||
+          (ch.category && ch.category.toLowerCase().includes(q)) ||
+          (ch.epg && ch.epg.toLowerCase().includes(q))
+        );
+      });
+    }
+
     function zapChannel(delta) {
       if (!channels || channels.length === 0) return;
-      const pool = activeChannelCategory === 'Alle'
-        ? channels
-        : channels.filter(c => c.category === activeChannelCategory);
+      const pool = getFilteredChannels();
       const list = pool.length > 0 ? pool : channels;
       const idx = list.findIndex(c => c.url === activeChannel.url && c.name === activeChannel.name);
       const nextIdx = (idx + delta + list.length) % list.length;
@@ -2981,18 +2984,28 @@
       renderChannelList();
     }
 
+    function filterChannelSearch(val) {
+      channelSearchQuery = val || '';
+      renderChannelList();
+    }
+
     function renderChannelList() {
       const container = document.getElementById('channel-list');
       const catBar = document.getElementById('channel-category-bar');
-      const categories = ['Alle', ...Array.from(new Set(channels.map(c => c.category)))];
+      const allCats = Array.from(new Set(channels.map(c => c.category)));
+      const priorityOrder = ['Alle', 'Direkte HD', 'Dansk TV', 'Denmark', 'Sweden', 'Norway', 'Nyheder', 'Videnskab & Natur'];
+      const sortedCats = [
+        ...priorityOrder.filter(c => c === 'Alle' || allCats.includes(c)),
+        ...allCats.filter(c => !priorityOrder.includes(c)).sort()
+      ];
 
-      if (!categories.includes(activeChannelCategory)) {
+      if (!sortedCats.includes(activeChannelCategory)) {
         activeChannelCategory = 'Alle';
       }
 
       if (catBar) {
         catBar.innerHTML = '';
-        categories.forEach(cat => {
+        sortedCats.forEach(cat => {
           const pill = document.createElement('button');
           pill.type = 'button';
           const isCurrent = cat === activeChannelCategory;
@@ -3005,14 +3018,21 @@
         });
       }
 
-      const filteredChannels = activeChannelCategory === 'Alle'
-        ? channels
-        : channels.filter(c => c.category === activeChannelCategory);
+      const filteredChannels = getFilteredChannels();
+      const displayLimit = 120;
+      const visibleChannels = filteredChannels.slice(0, displayLimit);
 
-      document.getElementById('channel-count').textContent = `${filteredChannels.length} / ${channels.length} kanaler`;
+      document.getElementById('channel-count').textContent = filteredChannels.length > displayLimit
+        ? `${displayLimit} af ${filteredChannels.length}`
+        : `${filteredChannels.length} / ${channels.length}`;
       container.innerHTML = '';
 
-      filteredChannels.forEach((ch) => {
+      if (visibleChannels.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-4 text-center">Ingen kanaler matcher "${channelSearchQuery}" i denne kategori.</div>`;
+        return;
+      }
+
+      visibleChannels.forEach((ch) => {
         const isActive = activeChannel && activeChannel.url === ch.url && activeChannel.name === ch.name;
         const needsProxyWarning = ch.requiresProxy && !workerBaseUrl;
         const btn = document.createElement('button');
@@ -3047,51 +3067,112 @@
       const rawText = document.getElementById('m3u-textarea').value.trim();
 
       if (m3uUrl) {
-        await fetchAndParseM3UUrl(m3uUrl);
+        await fetchAndParseM3UUrl(m3uUrl, true);
       } else if (rawText) {
-        parseM3UString(rawText);
+        parseM3UString(rawText, { autoPlayFirst: true, defaultCategory: 'Bruger M3U' });
       }
       closeM3UModal();
     }
 
-    async function fetchAndParseM3UUrl(url) {
+    async function fetchAndParseM3UUrl(url, autoPlayFirst = true) {
       try {
-        const res = await fetch(wrapWithProxy(url));
+        const res = await fetchWithAbortTimeout(url, 8000);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        parseM3UString(text);
-      } catch (err) {
-        console.error("Kunne ikke hente M3U URL:", err);
+        parseM3UString(text, { autoPlayFirst, defaultCategory: 'Importeret M3U' });
+      } catch (_) {
+        if (workerBaseUrl) {
+          try {
+            const proxyRes = await fetchWithAbortTimeout(wrapWithProxy(url), 8000);
+            const text = await proxyRes.text();
+            parseM3UString(text, { autoPlayFirst, defaultCategory: 'Importeret M3U' });
+          } catch (err) {
+            console.error("Kunne ikke hente M3U URL:", err);
+          }
+        }
       }
     }
 
-    function parseM3UString(raw) {
-      if (!raw) return;
+    function parseM3UString(raw, options = {}) {
+      if (!raw) return 0;
+      const { autoPlayFirst = false, defaultCategory = 'Free-TV Global', replaceGlobal = false } = options;
 
       const lines = raw.split('\n');
       const parsed = [];
       let currentName = "Ukendt Kanal";
+      let currentGroup = defaultCategory;
 
       for (let line of lines) {
         line = line.trim();
         if (line.startsWith('#EXTINF:')) {
+          const groupMatch = line.match(/group-title="([^"]+)"/i);
+          currentGroup = groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : defaultCategory;
           const commaIndex = line.indexOf(',');
           if (commaIndex !== -1) currentName = line.substring(commaIndex + 1).trim();
         } else if (line.startsWith('http://') || line.startsWith('https://')) {
           parsed.push({
             name: currentName,
-            category: "Bruger M3U",
-            requiresProxy: false,
-            epg: "Brugerdefineret IPTV-stream",
+            category: currentGroup,
+            requiresProxy: line.startsWith('http://'),
+            epg: `Free-TV • ${currentGroup}`,
             url: line
           });
+          currentName = "Ukendt Kanal";
+          currentGroup = defaultCategory;
         }
       }
 
       if (parsed.length > 0) {
-        channels = [...parsed, ...channels];
-        activeChannelCategory = 'Alle';
+        if (replaceGlobal) {
+          const existingUrls = new Set(builtInChannels.map(c => c.url));
+          const deduped = parsed.filter(c => !existingUrls.has(c.url));
+          channels = [...builtInChannels, ...deduped];
+        } else {
+          const existingUrls = new Set(channels.map(c => c.url));
+          const deduped = parsed.filter(c => !existingUrls.has(c.url));
+          channels = autoPlayFirst ? [...deduped, ...channels] : [...channels, ...deduped];
+        }
         renderChannelList();
-        playStream(parsed[0]);
+        if (autoPlayFirst && parsed[0]) {
+          activeChannelCategory = 'Alle';
+          playStream(parsed[0]);
+        }
+      }
+      return parsed.length;
+    }
+
+    async function loadFreeTvGlobalPlaylist(manualClick = false) {
+      const btn = document.getElementById('freetv-sync-btn');
+      if (btn) btn.textContent = '⏳ Henter...';
+      try {
+        const res = await fetchWithAbortTimeout(FREE_TV_GLOBAL_PLAYLIST_URL, 8000);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const count = parseM3UString(text, {
+          autoPlayFirst: false,
+          defaultCategory: 'Free-TV',
+          replaceGlobal: true
+        });
+        if (btn) btn.textContent = `🌐 Free-TV (${count})`;
+        if (manualClick) {
+          activeChannelCategory = 'Denmark';
+          renderChannelList();
+        }
+      } catch (_) {
+        if (workerBaseUrl) {
+          try {
+            const pRes = await fetchWithAbortTimeout(wrapWithProxy(FREE_TV_GLOBAL_PLAYLIST_URL), 8000);
+            const text = await pRes.text();
+            const count = parseM3UString(text, {
+              autoPlayFirst: false,
+              defaultCategory: 'Free-TV',
+              replaceGlobal: true
+            });
+            if (btn) btn.textContent = `🌐 Free-TV (${count})`;
+            return;
+          } catch (_) {}
+        }
+        if (btn) btn.textContent = '🌐 Free-TV';
       }
     }
 
@@ -4541,6 +4622,7 @@
     }
     if (!mobilePairParam) {
       playStream(channels[0]);
+      loadFreeTvGlobalPlaylist(false);
     }
   </script>
 </body>
