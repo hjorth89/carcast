@@ -1813,6 +1813,24 @@
 
     let channels = [
       {
+        name: "DR1 (Live)",
+        category: "Dansk TV",
+        epg: "Danmarks Radios hovedkanal – nyheder, kultur & underholdning",
+        url: "https://drlive01hls.akamaized.net/hls/live/2014185/drlive01/master.m3u8"
+      },
+      {
+        name: "DR2 (Live)",
+        category: "Dansk TV",
+        epg: "Dokumentarer, debat, samfund & satire fra DR",
+        url: "https://drlive02hls.akamaized.net/hls/live/2014187/drlive02/master.m3u8"
+      },
+      {
+        name: "DR Ramasjang (Live)",
+        category: "Dansk TV",
+        epg: "Børne-TV og tegnefilm for de mindste passagerer",
+        url: "https://drlive03hls.akamaized.net/hls/live/2014188/drlive03/master.m3u8"
+      },
+      {
         name: "TV 2 Kosmopol (Live)",
         category: "Dansk TV",
         epg: "Nyheder og aktualitet fra hovedstadsområdet & Nordsjælland",
@@ -1861,10 +1879,22 @@
         url: "https://cdn-lt-live.tv2bornholm.dk/hls/live/2018575/tv2bornholm/master.m3u8"
       },
       {
-        name: "Sky News (Live HD)",
-        category: "Nyheder",
-        epg: "24/7 Breaking World News & Live Coverage",
-        url: "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8"
+        name: "NRK1 (Norge Live)",
+        category: "Nordisk TV",
+        epg: "Norsk public service-TV – nyheder, natur & underholdning",
+        url: "https://nrk-nrk1.akamaized.net/21/0/hls/nrk_1/playlist.m3u8"
+      },
+      {
+        name: "NRK2 (Norge Live)",
+        category: "Nordisk TV",
+        epg: "Kultur, dokumentarer og aktualitet fra NRK",
+        url: "https://nrk-nrk2.akamaized.net/22/0/hls/nrk_2/playlist.m3u8"
+      },
+      {
+        name: "SVT1 (Sverige Live)",
+        category: "Nordisk TV",
+        epg: "Sveriges Television – nyheder og programmer",
+        url: "https://svt1-d.akamaized.net/se/svt1/manifest.m3u8"
       },
       {
         name: "DW News (Engelsk HD)",
@@ -1879,22 +1909,16 @@
         url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8"
       },
       {
-        name: "Bloomberg TV (Live)",
+        name: "Al Jazeera English (Live)",
         category: "Nyheder",
-        epg: "Global Business, Tech & Financial Markets",
-        url: "https://bloomberg.com/media-manifest/streams/eu.m3u8"
+        epg: "24/7 Global News & Documentaries",
+        url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8"
       },
       {
         name: "NASA TV Public (HD)",
         category: "Videnskab & Natur",
         epg: "Live fra Den Internationale Rumstation (ISS) & rummissioner",
         url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
-      },
-      {
-        name: "Red Bull TV (Live HD)",
-        category: "Sport & Action",
-        epg: "Motorsport, ekstremsport, cykling & live events",
-        url: "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"
       },
       {
         name: "Trace Urban / Music Hits",
@@ -1907,12 +1931,6 @@
         category: "Demo HD",
         epg: "Teknisk test & høj bitrate",
         url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
-      },
-      {
-        name: "Big Buck Bunny (HLS)",
-        category: "Demo HD",
-        epg: "Blender Open Movie 1080p",
-        url: "https://test-streams.mux.dev/pts_shift/master.m3u8"
       }
     ];
 
@@ -2543,39 +2561,39 @@
         },
         error: (err) => {
           console.warn("WebCodecs VideoDecoder fejl:", err);
-          if (session === canvasSessionId) {
-            statusEl.textContent = `⚠️ Dekoder-fejl: ${err.message || err}`;
+      async function fetchWithSmartFallback(targetUrl) {
+        const directFirst = !workerBaseUrl;
+        const primaryUrl = directFirst ? targetUrl : wrapWithProxy(targetUrl, isYouTubeStream);
+        try {
+          const res = await fetch(primaryUrl);
+          if (res.ok) return res;
+          if (!directFirst && !isYouTubeStream) {
+            const directRes = await fetch(targetUrl);
+            if (directRes.ok) return directRes;
           }
-        }
-      });
-
-      const processedSegmentUrls = new Set();
-      let nextVodIndex = 0;
-      let initialSeekApplied = false;
-      const prefetchedBuffers = new Map();
-
-      function prefetchSegment(segUrl) {
-        if (!segUrl || prefetchedBuffers.has(segUrl)) return;
-        const p = fetch(wrapWithProxy(segUrl, isYouTubeStream))
-          .then(res => (res.ok ? res.arrayBuffer() : null))
-          .catch(() => null);
-        prefetchedBuffers.set(segUrl, p);
-        if (prefetchedBuffers.size > 6) {
-          const oldest = prefetchedBuffers.keys().next().value;
-          prefetchedBuffers.delete(oldest);
+          return res;
+        } catch (err) {
+          if (directFirst && workerBaseUrl && !isYouTubeStream) {
+            return await fetch(wrapWithProxy(targetUrl, false));
+          }
+          throw err;
         }
       }
 
       async function resolveMediaPlaylistUrl(url) {
         if (session !== canvasSessionId) return null;
-        const res = await fetch(wrapWithProxy(url, isYouTubeStream));
+        const res = await fetchWithSmartFallback(url);
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status} ${errText.slice(0, 90)}`);
+          throw new Error(`HTTP ${res.status} ${errText.slice(0, 70)}`);
         }
         const text = await res.text();
         const rawBase = unwrapProxyUrl(res.url || url);
         const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+        if (text.includes('#EXT-X-MAP:') || text.includes('.m4s')) {
+          throw new Error('fMP4 (.m4s) stream – brug Standard-afspiller (Park)');
+        }
 
         if (text.includes('#EXT-X-STREAM-INF')) {
           const variants = [];
@@ -2590,7 +2608,7 @@
             }
           }
           variants.sort((a, b) => a.bw - b.bw);
-          const chosen = variants.find(v => v.bw >= 1200000 && v.bw <= 4500000) || variants[variants.length - 1];
+          const chosen = variants.find(v => v.bw >= 900000 && v.bw <= 3800000) || variants[variants.length - 1];
           if (chosen) return resolveMediaPlaylistUrl(chosen.url);
         }
 
@@ -2829,9 +2847,10 @@
         }
       } catch (err) {
         if (session === canvasSessionId) {
+          const reason = err?.message || 'Netværks-/CORS-fejl';
           statusEl.textContent = isYouTubeStream
-            ? `⚠️ YT-Server fejl: ${err.message}`
-            : "⚠️ Fejl ved indlæsning – prøv 'Skift afspiller' eller en anden kanal";
+            ? `⚠️ YT-Server fejl: ${reason}`
+            : `⚠️ ${reason} – prøv en anden kanal eller 'Skift afspiller'`;
         }
       }
     }
