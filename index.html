@@ -154,8 +154,8 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span id="stream-status-label" class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
-            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux 1080p Test Stream</h2>
-            <p id="current-channel-epg" class="text-sm text-slate-400">Næste: Direkte udsendelse • 24/7 Testkanal</p>
+            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">TV 2 Kosmopol (Live)</h2>
+            <p id="current-channel-epg" class="text-sm text-slate-400">Nyheder og aktualitet fra hovedstadsområdet & Nordsjælland</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <button type="button" onclick="toggleRenderEngine()" id="engine-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 text-amber-300" title="Skift mellem Canvas (virker under kørsel) og Standard video (kun i Park)">
@@ -176,10 +176,11 @@
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[640px]">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-2.5">
           <h3 class="font-bold text-base">Kanaloversigt</h3>
-          <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">3 kanaler</span>
+          <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">0 kanaler</span>
         </div>
+        <div id="channel-category-bar" class="flex items-center gap-1.5 overflow-x-auto pb-2.5 mb-2 border-b border-slate-800 shrink-0"></div>
         <div id="channel-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
       </div>
     </section>
@@ -373,7 +374,6 @@
 
     <!-- FANE 4: SPILARKADE (6 BIL- & PASSAGERSPIL) -->
     <section id="view-games" class="tab-view hidden max-w-5xl mx-auto space-y-5">
-      <!-- Spilvælger-menu -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1813,26 +1813,111 @@
 
     let channels = [
       {
+        name: "TV 2 Kosmopol (Live)",
+        category: "Dansk TV",
+        epg: "Nyheder og aktualitet fra hovedstadsområdet & Nordsjælland",
+        url: "https://cdn-lt-live.tv2lorry.dk/hls/live/2018579/tv2lorry/master.m3u8"
+      },
+      {
+        name: "TV 2 ØST (Live)",
+        category: "Dansk TV",
+        epg: "Regionale nyheder og magasiner fra Sjælland, Lolland & Falster",
+        url: "https://cdn-lt-live.tv2east.dk/hls/live/2018576/tv2east/master.m3u8"
+      },
+      {
+        name: "TV 2 FYN (Live)",
+        category: "Dansk TV",
+        epg: "Direkte udsendelser og nyheder fra hele Fyn",
+        url: "https://cdn-lt-live.tv2fyn.dk/hls/live/2018577/tv2fyn/master.m3u8"
+      },
+      {
+        name: "TV MIDTVEST (Live)",
+        category: "Dansk TV",
+        epg: "Nyheder, kultur og historier fra Midt- og Vestjylland",
+        url: "https://cdn-lt-live.tvmidtvest.dk/hls/live/2018580/tvmidtvest/master.m3u8"
+      },
+      {
+        name: "TV2 NORD (Live)",
+        category: "Dansk TV",
+        epg: "Direkte nyheder og programmer fra Nordjylland",
+        url: "https://cdn-lt-live.tv2nord.dk/hls/live/2018581/tv2nord/master.m3u8"
+      },
+      {
+        name: "TV SYD (Live)",
+        category: "Dansk TV",
+        epg: "Regionale udsendelser fra Syd- og Sønderjylland",
+        url: "https://cdn-lt-live.tvsyd.dk/hls/live/2018582/tvsyd/master.m3u8"
+      },
+      {
+        name: "TV 2 Østjylland (Live)",
+        category: "Dansk TV",
+        epg: "Nyheder og aktualitet fra Aarhus og Østjylland",
+        url: "https://cdn-lt-live.tv2oj.dk/hls/live/2018578/tv2oj/master.m3u8"
+      },
+      {
+        name: "TV 2/Bornholm (Live)",
+        category: "Dansk TV",
+        epg: "Direkte regional-TV fra Bornholm",
+        url: "https://cdn-lt-live.tv2bornholm.dk/hls/live/2018575/tv2bornholm/master.m3u8"
+      },
+      {
+        name: "Sky News (Live HD)",
+        category: "Nyheder",
+        epg: "24/7 Breaking World News & Live Coverage",
+        url: "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8"
+      },
+      {
+        name: "DW News (Engelsk HD)",
+        category: "Nyheder",
+        epg: "Deutsche Welle International News & Documentaries",
+        url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"
+      },
+      {
+        name: "France 24 English (Live)",
+        category: "Nyheder",
+        epg: "International News, Europe & World Affairs",
+        url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8"
+      },
+      {
+        name: "Bloomberg TV (Live)",
+        category: "Nyheder",
+        epg: "Global Business, Tech & Financial Markets",
+        url: "https://bloomberg.com/media-manifest/streams/eu.m3u8"
+      },
+      {
+        name: "NASA TV Public (HD)",
+        category: "Videnskab & Natur",
+        epg: "Live fra Den Internationale Rumstation (ISS) & rummissioner",
+        url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
+      },
+      {
+        name: "Red Bull TV (Live HD)",
+        category: "Sport & Action",
+        epg: "Motorsport, ekstremsport, cykling & live events",
+        url: "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"
+      },
+      {
+        name: "Trace Urban / Music Hits",
+        category: "Musik & Underholdning",
+        epg: "Non-stop musikvideoer, pop & urban hits",
+        url: "https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8"
+      },
+      {
         name: "Mux 1080p Test Stream",
         category: "Demo HD",
-        epg: "Næste: Teknisk test & høj bitrate",
+        epg: "Teknisk test & høj bitrate",
         url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
       },
       {
         name: "Big Buck Bunny (HLS)",
-        category: "Animation",
-        epg: "Næste: Blender Open Movie",
+        category: "Demo HD",
+        epg: "Blender Open Movie 1080p",
         url: "https://test-streams.mux.dev/pts_shift/master.m3u8"
-      },
-      {
-        name: "Sintel 4K/HD Stream",
-        category: "Film",
-        epg: "Næste: Kortfilm med surround",
-        url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
       }
     ];
 
     let activeChannel = channels[0];
+    let activeChannelCategory = 'Alle';
     let useCanvasEngine = ('VideoDecoder' in window);
     const videoEl = document.getElementById('hls-player');
     const tvCanvasEl = document.getElementById('canvas-player');
@@ -1999,6 +2084,7 @@
         url
       };
       channels = [customChannel, ...channels];
+      activeChannelCategory = 'Alle';
       renderChannelList();
       resumeAudioContext();
       playStream(customChannel);
@@ -2551,7 +2637,7 @@
               }
             }
 
-            if (accumulatedDur > 0) {
+            if (accumulatedDur > 0 && isVod) {
               totalStreamDurationSec = accumulatedDur;
               updatePlayerControlsUI();
             }
@@ -2745,7 +2831,7 @@
         if (session === canvasSessionId) {
           statusEl.textContent = isYouTubeStream
             ? `⚠️ YT-Server fejl: ${err.message}`
-            : "⚠️ Fejl ved indlæsning – prøv 'Skift afspiller'";
+            : "⚠️ Fejl ved indlæsning – prøv 'Skift afspiller' eller en anden kanal";
         }
       }
     }
@@ -2770,6 +2856,7 @@
       activeChannel = channel;
       document.getElementById('current-channel-title').textContent = channel.name;
       document.getElementById('current-channel-epg').textContent = channel.epg || "Live IPTV Stream";
+      renderChannelList();
 
       if (activeTabName !== 'tv') {
         pausedTvForTabSwitch = true;
@@ -2804,24 +2891,60 @@
       playStream(activeChannel);
     }
 
+    function selectChannelCategory(cat) {
+      activeChannelCategory = cat;
+      renderChannelList();
+    }
+
     function renderChannelList() {
       const container = document.getElementById('channel-list');
-      document.getElementById('channel-count').textContent = `${channels.length} kanaler`;
+      const catBar = document.getElementById('channel-category-bar');
+      const categories = ['Alle', ...Array.from(new Set(channels.map(c => c.category)))];
+
+      if (!categories.includes(activeChannelCategory)) {
+        activeChannelCategory = 'Alle';
+      }
+
+      if (catBar) {
+        catBar.innerHTML = '';
+        categories.forEach(cat => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          const isCurrent = cat === activeChannelCategory;
+          pill.className = isCurrent
+            ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white whitespace-nowrap transition'
+            : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800 whitespace-nowrap transition';
+          pill.textContent = cat;
+          pill.onclick = () => selectChannelCategory(cat);
+          catBar.appendChild(pill);
+        });
+      }
+
+      const filteredChannels = activeChannelCategory === 'Alle'
+        ? channels
+        : channels.filter(c => c.category === activeChannelCategory);
+
+      document.getElementById('channel-count').textContent = `${filteredChannels.length} / ${channels.length} kanaler`;
       container.innerHTML = '';
 
-      channels.forEach((ch) => {
+      filteredChannels.forEach((ch) => {
+        const isActive = activeChannel && activeChannel.url === ch.url && activeChannel.name === ch.name;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = "w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center justify-between group";
+        btn.className = isActive
+          ? "w-full text-left p-3.5 rounded-xl bg-red-950/40 border border-red-500/50 transition flex items-center justify-between group"
+          : "w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition flex items-center justify-between group";
         btn.innerHTML = `
-          <div>
-            <div class="ch-name font-semibold text-sm group-hover:text-red-400 transition"></div>
-            <div class="ch-cat text-xs text-slate-400"></div>
+          <div class="min-w-0 pr-2">
+            <div class="ch-name font-semibold text-sm ${isActive ? 'text-red-400' : 'group-hover:text-red-400'} truncate transition"></div>
+            <div class="ch-cat text-xs text-slate-400 truncate"></div>
           </div>
-          <span class="text-xs bg-red-600/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">LIVE</span>
+          <span class="text-[11px] ${isActive ? 'bg-red-600 text-white' : 'bg-red-600/20 text-red-400'} px-2.5 py-1 rounded-lg font-semibold shrink-0">
+            ${isActive ? 'SPILLER' : 'LIVE'}
+          </span>
         `;
         btn.querySelector('.ch-name').textContent = ch.name;
-        btn.querySelector('.ch-cat').textContent = ch.category;
+        btn.querySelector('.ch-cat').textContent = `${ch.category} • ${ch.epg || 'Live Stream'}`;
         btn.onclick = () => {
           resumeAudioContext();
           playStream(ch);
@@ -2879,6 +3002,7 @@
 
       if (parsed.length > 0) {
         channels = [...parsed, ...channels];
+        activeChannelCategory = 'Alle';
         renderChannelList();
         playStream(parsed[0]);
       }
@@ -3588,7 +3712,6 @@
       const collectedStories = [];
       const seenTitles = new Set();
 
-      // 1. Dansk Wikipedia Geosearch (hurtig primær kilde - op til 10 km API-maks)
       try {
         const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=16&format=json&origin=*`;
         const geoData = await fetchJsonWithTimeout(wikiGeoUrl, {}, 4500);
@@ -3625,7 +3748,6 @@
         }
       } catch (_) {}
 
-      // 2. OpenStreetMap Overpass (25 km radius for forladte bygninger, gårde, ruiner, bunkere, kaserner + stop-idéer)
       try {
         const overpassQuery = `[out:json][timeout:10];(
           node["amenity"="charging_station"](around:15000,${lat},${lon});
