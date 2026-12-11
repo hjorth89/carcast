@@ -116,14 +116,20 @@
               <span id="tv-time-total" class="text-[11px] font-mono text-slate-300 w-14">LIVE</span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="toggleCanvasPlayPause()" id="tv-playpause-btn" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold min-w-[84px] transition">
                   ⏸️ Pause
                 </button>
-                <button type="button" onclick="seekCanvasRelative(-10)" class="px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700/70">
+                <button type="button" onclick="zapChannel(-1)" class="px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700/70" title="Forrige kanal">
+                  ⏮️ Kanal
+                </button>
+                <button type="button" onclick="zapChannel(1)" class="px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700/70" title="Næste kanal">
+                  Kanal ⏭️
+                </button>
+                <button type="button" onclick="seekCanvasRelative(-10)" class="hidden sm:inline-block px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700/70">
                   ⏪ 10s
                 </button>
-                <button type="button" onclick="seekCanvasRelative(10)" class="px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700/70">
+                <button type="button" onclick="seekCanvasRelative(10)" class="hidden sm:inline-block px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700/70">
                   10s ⏩
                 </button>
               </div>
@@ -152,12 +158,15 @@
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div class="min-w-0 flex-1">
             <span id="stream-status-label" class="text-xs uppercase tracking-wider text-red-400 font-bold">Lige nu • Live Stream</span>
-            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5">Mux 1080p Live Demo (HD)</h2>
-            <p id="current-channel-epg" class="text-sm text-slate-400">Verificeret 1080p MPEG-TS stream – virker altid under kørsel</p>
+            <h2 id="current-channel-title" class="text-xl font-bold mt-0.5 truncate">Mux 1080p Live Demo (HD)</h2>
+            <p id="current-channel-epg" class="text-sm text-slate-400 truncate">Verificeret 1080p MPEG-TS stream – virker altid under kørsel</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="tv-proxy-fix-btn" onclick="openWorkerModal()" class="hidden touch-btn px-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold">
+              ⚙️ Tilføj Proxy URL
+            </button>
             <button type="button" onclick="toggleRenderEngine()" id="engine-toggle-btn" class="touch-btn px-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 text-amber-300" title="Skift mellem Canvas (virker under kørsel) og Standard video (kun i Park)">
               🔄 Skift afspiller
             </button>
@@ -176,9 +185,13 @@
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[640px]">
-        <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="font-bold text-base">Kanaloversigt</h3>
           <span id="channel-count" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">0 kanaler</span>
+        </div>
+        <div id="tv-proxy-hint-banner" class="mb-2.5 text-[11px] bg-amber-950/40 border border-amber-500/30 text-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span>🔒 Kanaler mærket <strong>Proxy</strong> kræver din Worker Proxy URL for at omgå CORS.</span>
+          <button type="button" onclick="openWorkerModal()" class="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold shrink-0">Opsæt</button>
         </div>
         <div id="channel-category-bar" class="flex items-center gap-1.5 overflow-x-auto pb-2.5 mb-2 border-b border-slate-800 shrink-0"></div>
         <div id="channel-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
@@ -1042,10 +1055,13 @@
 
     function updateProxyButtonStatus() {
       const btn = document.getElementById('proxy-status-btn');
+      const hintBanner = document.getElementById('tv-proxy-hint-banner');
       if (workerBaseUrl) {
         btn.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Proxy OK</span>';
+        if (hintBanner) hintBanner.classList.add('hidden');
       } else {
         btn.innerHTML = '<span>⚙️ Proxy</span>';
+        if (hintBanner) hintBanner.classList.remove('hidden');
       }
     }
     updateProxyButtonStatus();
@@ -1097,7 +1113,11 @@
       localStorage.setItem('carcast_worker_url', workerBaseUrl);
       updateProxyButtonStatus();
       updateQrCodeUrl();
+      renderChannelList();
       closeWorkerModal();
+      if (activeTabName === 'tv' && activeChannel) {
+        playStream(activeChannel);
+      }
     }
 
     const mobileWorkerParam = urlParams.get('w');
@@ -1814,97 +1834,113 @@
     let channels = [
       {
         name: "Mux 1080p Live Demo (HD)",
-        category: "Anbefalet (Canvas)",
-        epg: "Verificeret 1080p MPEG-TS stream – virker altid under kørsel",
+        category: "Direkte HD",
+        requiresProxy: false,
+        epg: "Verificeret 1080p MPEG-TS stream – virker altid uden Proxy",
         url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
       },
       {
         name: "DW News (Engelsk HD)",
         category: "Nyheder",
+        requiresProxy: false,
         epg: "Deutsche Welle International News & Documentaries",
         url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"
       },
       {
         name: "France 24 English (Live)",
         category: "Nyheder",
+        requiresProxy: false,
         epg: "International News, Europe & World Affairs",
         url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8"
       },
       {
         name: "Al Jazeera English (Live)",
         category: "Nyheder",
+        requiresProxy: false,
         epg: "24/7 Global News & Documentaries",
         url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8"
       },
       {
         name: "NASA TV Public (ISS Live)",
         category: "Videnskab & Natur",
+        requiresProxy: false,
         epg: "Live fra Den Internationale Rumstation (ISS) & rummissioner",
         url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
       },
       {
         name: "Trace Urban / Music Hits",
         category: "Musik & Underholdning",
+        requiresProxy: false,
         epg: "Non-stop musikvideoer, pop & urban hits",
         url: "https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8"
       },
       {
         name: "TV 2 Kosmopol (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Nyheder og aktualitet fra hovedstadsområdet & Nordsjælland",
         url: "https://cdn-lt-live.tv2lorry.dk/hls/live/2018579/tv2lorry/master.m3u8"
       },
       {
         name: "TV 2 ØST (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Regionale nyheder og magasiner fra Sjælland, Lolland & Falster",
         url: "https://cdn-lt-live.tv2east.dk/hls/live/2018576/tv2east/master.m3u8"
       },
       {
         name: "TV 2 FYN (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Direkte udsendelser og nyheder fra hele Fyn",
         url: "https://cdn-lt-live.tv2fyn.dk/hls/live/2018577/tv2fyn/master.m3u8"
       },
       {
         name: "TV MIDTVEST (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Nyheder, kultur og historier fra Midt- og Vestjylland",
         url: "https://cdn-lt-live.tvmidtvest.dk/hls/live/2018580/tvmidtvest/master.m3u8"
       },
       {
         name: "TV2 NORD (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Direkte nyheder og programmer fra Nordjylland",
         url: "https://cdn-lt-live.tv2nord.dk/hls/live/2018581/tv2nord/master.m3u8"
       },
       {
         name: "TV SYD (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Regionale udsendelser fra Syd- og Sønderjylland",
         url: "https://cdn-lt-live.tvsyd.dk/hls/live/2018582/tvsyd/master.m3u8"
       },
       {
         name: "TV 2 Østjylland (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Nyheder og aktualitet fra Aarhus og Østjylland",
         url: "https://cdn-lt-live.tv2oj.dk/hls/live/2018578/tv2oj/master.m3u8"
       },
       {
         name: "TV 2/Bornholm (Live)",
         category: "Dansk TV",
+        requiresProxy: true,
         epg: "Direkte regional-TV fra Bornholm",
         url: "https://cdn-lt-live.tv2bornholm.dk/hls/live/2018575/tv2bornholm/master.m3u8"
       },
       {
         name: "NRK1 (Norge Live)",
         category: "Nordisk TV",
+        requiresProxy: true,
         epg: "Norsk public service-TV – nyheder, natur & underholdning",
         url: "https://nrk-nrk1.akamaized.net/21/0/hls/nrk_1/playlist.m3u8"
       },
       {
         name: "SVT1 (Sverige Live)",
         category: "Nordisk TV",
+        requiresProxy: true,
         epg: "Sveriges Television – nyheder og programmer",
         url: "https://svt1-d.akamaized.net/se/svt1/manifest.m3u8"
       }
@@ -2067,6 +2103,18 @@
       }
     }
 
+    function zapChannel(delta) {
+      if (!channels || channels.length === 0) return;
+      const pool = activeChannelCategory === 'Alle'
+        ? channels
+        : channels.filter(c => c.category === activeChannelCategory);
+      const list = pool.length > 0 ? pool : channels;
+      const idx = list.findIndex(c => c.url === activeChannel.url && c.name === activeChannel.name);
+      const nextIdx = (idx + delta + list.length) % list.length;
+      resumeAudioContext();
+      playStream(list[nextIdx]);
+    }
+
     function playDirectHlsUrl() {
       const input = document.getElementById('direct-hls-input');
       const url = input.value.trim();
@@ -2074,6 +2122,7 @@
       const customChannel = {
         name: "Direkte HLS Stream",
         category: "Bruger-link",
+        requiresProxy: false,
         epg: url,
         url
       };
@@ -2209,6 +2258,8 @@
               activeStatusElement.textContent = activeIsYouTube
                 ? `🎨 YouTube Canvas (${item.frame.displayWidth}×${item.frame.displayHeight})`
                 : `Lige nu • Canvas Stream (${item.frame.displayWidth}×${item.frame.displayHeight})`;
+              const fixBtn = document.getElementById('tv-proxy-fix-btn');
+              if (fixBtn) fixBtn.classList.add('hidden');
             }
             try { item.frame.close(); } catch (_) {}
           }
@@ -2484,6 +2535,16 @@
       }
     }
 
+    async function fetchWithAbortTimeout(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function playWithCanvasEngine(streamUrl, targetCanvas = tvCanvasEl, statusEl = document.getElementById('stream-status-label'), isYouTubeStream = false, startAtSec = 0) {
       stopCanvasEngine();
       activeStreamUrl = streamUrl;
@@ -2496,6 +2557,9 @@
       activeCanvasCtx = targetCanvas.getContext('2d', { alpha: false });
       activeStatusElement = statusEl;
       activeIsYouTube = isYouTubeStream;
+
+      const fixBtn = document.getElementById('tv-proxy-fix-btn');
+      if (fixBtn) fixBtn.classList.add('hidden');
 
       updatePlayerControlsUI();
 
@@ -2561,16 +2625,16 @@
         const directFirst = !workerBaseUrl;
         const primaryUrl = directFirst ? targetUrl : wrapWithProxy(targetUrl, isYouTubeStream);
         try {
-          const res = await fetch(primaryUrl);
+          const res = await fetchWithAbortTimeout(primaryUrl, 8500);
           if (res.ok) return res;
           if (!directFirst && !isYouTubeStream) {
-            const directRes = await fetch(targetUrl);
+            const directRes = await fetchWithAbortTimeout(targetUrl, 8500);
             if (directRes.ok) return directRes;
           }
           return res;
         } catch (err) {
           if (directFirst && workerBaseUrl && !isYouTubeStream) {
-            return await fetch(wrapWithProxy(targetUrl, false));
+            return await fetchWithAbortTimeout(wrapWithProxy(targetUrl, false), 8500);
           }
           throw err;
         }
@@ -2844,9 +2908,15 @@
       } catch (err) {
         if (session === canvasSessionId) {
           const reason = err?.message || 'Netværks-/CORS-fejl';
-          statusEl.textContent = isYouTubeStream
-            ? `⚠️ YT-Server fejl: ${reason}`
-            : `⚠️ ${reason} – prøv en anden kanal eller 'Skift afspiller'`;
+          const needsProxyHelp = !isYouTubeStream && !workerBaseUrl && /failed to fetch|networkerror|cors|abort/i.test(reason);
+          if (needsProxyHelp) {
+            statusEl.textContent = "🔒 Kanalen er CORS-beskyttet – tilføj din Proxy URL for at se den";
+            if (fixBtn) fixBtn.classList.remove('hidden');
+          } else {
+            statusEl.textContent = isYouTubeStream
+              ? `⚠️ YT-Server fejl: ${reason}`
+              : `⚠️ ${reason} – prøv en anden kanal eller 'Skift afspiller'`;
+          }
         }
       }
     }
@@ -2944,6 +3014,7 @@
 
       filteredChannels.forEach((ch) => {
         const isActive = activeChannel && activeChannel.url === ch.url && activeChannel.name === ch.name;
+        const needsProxyWarning = ch.requiresProxy && !workerBaseUrl;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = isActive
@@ -2954,8 +3025,8 @@
             <div class="ch-name font-semibold text-sm ${isActive ? 'text-red-400' : 'group-hover:text-red-400'} truncate transition"></div>
             <div class="ch-cat text-xs text-slate-400 truncate"></div>
           </div>
-          <span class="text-[11px] ${isActive ? 'bg-red-600 text-white' : 'bg-red-600/20 text-red-400'} px-2.5 py-1 rounded-lg font-semibold shrink-0">
-            ${isActive ? 'SPILLER' : 'LIVE'}
+          <span class="text-[11px] ${isActive ? 'bg-red-600 text-white' : (needsProxyWarning ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-red-600/20 text-red-400')} px-2.5 py-1 rounded-lg font-semibold shrink-0">
+            ${isActive ? 'SPILLER' : (needsProxyWarning ? '🔒 Proxy' : 'LIVE')}
           </span>
         `;
         btn.querySelector('.ch-name').textContent = ch.name;
@@ -3009,6 +3080,7 @@
           parsed.push({
             name: currentName,
             category: "Bruger M3U",
+            requiresProxy: false,
             epg: "Brugerdefineret IPTV-stream",
             url: line
           });
