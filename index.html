@@ -3582,13 +3582,13 @@
     async function fetchRealNearbyPlaces(lat, lon) {
       const statusEl = document.getElementById('roadtrip-gps-status');
       if (statusEl) {
-        statusEl.textContent = `⏳ Henter seværdigheder & forladte steder omkring (${lat.toFixed(3)}, ${lon.toFixed(3)})...`;
+        statusEl.textContent = `⏳ Henter seværdigheder & forladte steder inden for 25 km af (${lat.toFixed(3)}, ${lon.toFixed(3)})...`;
       }
 
       const collectedStories = [];
       const seenTitles = new Set();
 
-      // 1. Dansk Wikipedia Geosearch (hurtig primær kilde)
+      // 1. Dansk Wikipedia Geosearch (hurtig primær kilde - op til 10 km API-maks)
       try {
         const wikiGeoUrl = `https://da.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=16&format=json&origin=*`;
         const geoData = await fetchJsonWithTimeout(wikiGeoUrl, {}, 4500);
@@ -3625,45 +3625,36 @@
         }
       } catch (_) {}
 
-      // 2. OpenStreetMap Overpass (forladte huse, gårde, fabrikker, bunkere + stop-idéer)
+      // 2. OpenStreetMap Overpass (25 km radius for forladte bygninger, gårde, ruiner, bunkere, kaserner + stop-idéer)
       try {
-        const overpassQuery = `[out:json][timeout:8];(
-          node["amenity"="charging_station"](around:9000,${lat},${lon});
-          node["tourism"="viewpoint"](around:9000,${lat},${lon});
-          node["leisure"="playground"](around:6000,${lat},${lon});
-          node["amenity"="cafe"](around:6000,${lat},${lon});
-          node["shop"="bakery"](around:6000,${lat},${lon});
-          node["building"="ruins"](around:15000,${lat},${lon});
-          way["building"="ruins"](around:15000,${lat},${lon});
-          node["building"="farm"]["abandoned"](around:15000,${lat},${lon});
-          way["building"="farm"]["abandoned"](around:15000,${lat},${lon});
-          node["abandoned:building"](around:15000,${lat},${lon});
-          way["abandoned:building"](around:15000,${lat},${lon});
-          node["disused:building"](around:15000,${lat},${lon});
-          way["disused:building"](around:15000,${lat},${lon});
-          node["abandoned"](around:15000,${lat},${lon});
-          way["abandoned"](around:15000,${lat},${lon});
-          node["disused"](around:15000,${lat},${lon});
-          way["disused"](around:15000,${lat},${lon});
-          node["historic"="ruins"](around:15000,${lat},${lon});
-          way["historic"="ruins"](around:15000,${lat},${lon});
-          node["military"="bunker"](around:15000,${lat},${lon});
-          way["military"="bunker"](around:15000,${lat},${lon});
-          node["military"="barracks"](around:15000,${lat},${lon});
-          way["military"="barracks"](around:15000,${lat},${lon});
-        );out center 85;`;
+        const overpassQuery = `[out:json][timeout:10];(
+          node["amenity"="charging_station"](around:15000,${lat},${lon});
+          node["tourism"="viewpoint"](around:15000,${lat},${lon});
+          node["leisure"="playground"](around:10000,${lat},${lon});
+          node["amenity"="cafe"](around:10000,${lat},${lon});
+          node["shop"="bakery"](around:10000,${lat},${lon});
+          nwr["building"="ruins"](around:25000,${lat},${lon});
+          nwr["building"="farm"]["abandoned"](around:25000,${lat},${lon});
+          nwr["abandoned:building"](around:25000,${lat},${lon});
+          nwr["disused:building"](around:25000,${lat},${lon});
+          nwr["abandoned"](around:25000,${lat},${lon});
+          nwr["disused"](around:25000,${lat},${lon});
+          nwr["historic"="ruins"](around:25000,${lat},${lon});
+          nwr["military"="bunker"](around:25000,${lat},${lon});
+          nwr["military"="barracks"](around:25000,${lat},${lon});
+        );out center 150;`;
 
         let opData = null;
         try {
           opData = await fetchJsonWithTimeout('https://overpass-api.de/api/interpreter', {
             method: 'POST',
             body: 'data=' + encodeURIComponent(overpassQuery)
-          }, 5500);
+          }, 7000);
         } catch (_) {
           opData = await fetchJsonWithTimeout('https://overpass.kumi.systems/api/interpreter', {
             method: 'POST',
             body: 'data=' + encodeURIComponent(overpassQuery)
-          }, 5500).catch(() => null);
+          }, 7000).catch(() => null);
         }
 
         if (opData) {
@@ -3877,7 +3868,7 @@
 
         const nearestItem = roadtripStories[0];
         if (statusEl && nearestItem) {
-          statusEl.textContent = `Aktiv (${sourceLabel}) • Nærmeste: ${nearestItem.title} (${nearestItem.simDistance})`;
+          statusEl.textContent = `Aktiv (${sourceLabel} • 25 km) • Nærmeste: ${nearestItem.title} (${nearestItem.simDistance})`;
         }
 
         renderActiveStory();
