@@ -2625,19 +2625,26 @@
       }
 
       async function fetchWithSmartFallback(targetUrl) {
-        const directFirst = !workerBaseUrl;
-        const primaryUrl = directFirst ? targetUrl : wrapWithProxy(targetUrl, isYouTubeStream);
+        const isGeoOrDirectPreferred = !workerBaseUrl || (!isYouTubeStream && activeChannel && activeChannel.name && activeChannel.name.includes('Ⓖ'));
+        const primaryUrl = isGeoOrDirectPreferred ? targetUrl : wrapWithProxy(targetUrl, isYouTubeStream);
         try {
           const res = await fetchWithAbortTimeout(primaryUrl, 8500);
           if (res.ok) return res;
-          if (!directFirst && !isYouTubeStream) {
+          if (!isGeoOrDirectPreferred && !isYouTubeStream) {
             const directRes = await fetchWithAbortTimeout(targetUrl, 8500);
             if (directRes.ok) return directRes;
           }
+          if (isGeoOrDirectPreferred && workerBaseUrl && !isYouTubeStream) {
+            const proxyRes = await fetchWithAbortTimeout(wrapWithProxy(targetUrl, false), 8500);
+            if (proxyRes.ok) return proxyRes;
+          }
           return res;
         } catch (err) {
-          if (directFirst && workerBaseUrl && !isYouTubeStream) {
+          if (isGeoOrDirectPreferred && workerBaseUrl && !isYouTubeStream) {
             return await fetchWithAbortTimeout(wrapWithProxy(targetUrl, false), 8500);
+          }
+          if (!isGeoOrDirectPreferred && !isYouTubeStream) {
+            return await fetchWithAbortTimeout(targetUrl, 8500);
           }
           throw err;
         }
@@ -2647,8 +2654,10 @@
         if (session !== canvasSessionId) return null;
         const res = await fetchWithSmartFallback(url);
         if (!res.ok) {
-          const errText = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status} ${errText.slice(0, 70)}`);
+          if (res.status === 403) {
+            throw new Error('HTTP 403 (Kanalen er geoblokeret til dansk IP eller blokerer proxy)');
+          }
+          throw new Error(`HTTP ${res.status}`);
         }
         const text = await res.text();
         const rawBase = unwrapProxyUrl(res.url || url);
@@ -2926,7 +2935,8 @@
 
     function playWithStandardHls(channel) {
       stopCanvasEngine();
-      const streamUrl = wrapWithProxy(channel.url);
+      const isGeoChannel = channel.name && channel.name.includes('Ⓖ');
+      const streamUrl = isGeoChannel ? channel.url : wrapWithProxy(channel.url);
 
       if (Hls.isSupported()) {
         if (hlsInstance) hlsInstance.destroy();
